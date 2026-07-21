@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rhay Harmonics — Émotions des accords</title>
+<style>
+:root{
+  --bg:#0B0E1A; --surface:#141A2B; --surface2:#1D2540; --line:#2A3355;
+  --ink:#EDF0FB; --muted:#939CC0; --faint:#5A6488;
+  --accent:#8A7BFF; --accent2:#5ED0C8;
+  --gold:#E8B44C; --gold-dark:#B8860B;
+  --T:#4CC98A; --S:#5AA7E8; --D:#FF7A5E;
+  --neg:#FF6B7A; --pos:#4CC98A;
+  --radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;font-size:15px;line-height:1.5}
+body{padding-bottom:76px;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+/* ===== Header ===== */
+header{position:sticky;top:0;z-index:50;background:linear-gradient(180deg,#0B0E1A 70%,rgba(11,14,26,.92));backdrop-filter:blur(8px);padding:10px 14px 8px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+#brandTap{display:flex;align-items:center;gap:7px;user-select:none}
+#brandTap .fb{width:26px;height:26px;border-radius:7px;background:#1877F2;color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif}
+#brandTap .bn{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.4px}
+.title-block{flex:1;min-width:0}
+.app-name{font-size:17px;font-weight:800;letter-spacing:.3px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.app-sub{font-size:10.5px;color:var(--faint);letter-spacing:1.2px;text-transform:uppercase}
+.hdr-btn{background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700}
+#proBadge.active{background:linear-gradient(135deg,var(--gold),#f5d78a);color:#3a2b00;border-color:var(--gold)}
+/* ===== Tabs bar ===== */
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:60;display:flex;background:#0D1122;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;background:none;border:none;color:var(--faint);font-size:10.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;letter-spacing:.2px}
+nav.tabs button .ico{font-size:19px;line-height:1}
+nav.tabs button.on{color:var(--accent)}
+main{padding:14px;max-width:760px;margin:0 auto}
+.page{display:none;animation:fadeIn .25s ease}
+.page.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2.sec{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+h2.sec::after{content:'';flex:1;height:1px;background:var(--line)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.hint{font-size:12px;color:var(--faint);margin-top:6px}
+/* ===== Controls ===== */
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select{background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;font-weight:600;flex:1;min-width:0;appearance:none;-webkit-appearance:none}
+label.lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:700;display:block;margin:10px 0 5px}
+.seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;background:none;border:none;color:var(--muted);padding:8px 6px;font-size:12.5px;font-weight:700}
+.seg button.on{background:var(--accent);color:#0B0E1A}
+/* ===== Degree chips ===== */
+.degrow{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+.degrow.wide{grid-template-columns:repeat(6,1fr)}
+.deg{background:var(--surface2);border:1.5px solid var(--line);border-radius:10px;padding:8px 2px;text-align:center;font-weight:800;font-size:15px;color:var(--ink);position:relative}
+.deg small{display:block;font-size:9px;font-weight:700;letter-spacing:.5px;margin-top:2px;color:var(--faint)}
+.deg.fT{border-color:rgba(76,201,138,.45)} .deg.fS{border-color:rgba(90,167,232,.45)} .deg.fD{border-color:rgba(255,122,94,.45)}
+.deg.sel{background:var(--accent);border-color:var(--accent);color:#0B0E1A}
+.deg.sel small{color:#0B0E1A}
+.deg.lock{opacity:.45}
+.deg .lk{position:absolute;top:2px;right:4px;font-size:9px}
+/* ===== Chord display / piano ===== */
+.chordbox{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.chordbox .rn{font-size:26px;font-weight:800;min-width:52px;text-align:center}
+.chordbox .nm{font-weight:800;font-size:16px}
+.chordbox .nt{font-size:12px;color:var(--muted)}
+.chordbox .fn{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:1px;padding:3px 8px;border-radius:20px}
+.fn.T{background:rgba(76,201,138,.15);color:var(--T)} .fn.S{background:rgba(90,167,232,.15);color:var(--S)} .fn.D{background:rgba(255,122,94,.15);color:var(--D)}
+.play{background:linear-gradient(135deg,var(--accent),#6a5df0);border:none;color:#fff;border-radius:50%;width:38px;height:38px;font-size:15px;flex-shrink:0;box-shadow:0 3px 10px rgba(138,123,255,.35)}
+.play:active{transform:scale(.92)}
+.piano{display:flex;height:64px;position:relative;margin-top:10px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.wk{flex:1;background:#E9ECF5;border-right:1px solid #b9bfd4;position:relative}
+.wk.onn{background:linear-gradient(180deg,#a99dff,var(--accent))}
+.wk.bass{background:linear-gradient(180deg,#ffd98a,var(--gold))}
+.bk{position:absolute;top:0;width:6.5%;height:58%;background:#161a2c;z-index:2;border-radius:0 0 3px 3px}
+.bk.onn{background:var(--accent)}
+.bk.bass{background:var(--gold)}
+/* ===== Arrow / result ===== */
+.arrowmid{text-align:center;margin:6px 0;font-size:22px;color:var(--accent2)}
+.result{background:linear-gradient(160deg,#181F38,#131a2e);border:1px solid var(--accent);border-radius:var(--radius);padding:16px;margin-top:12px;box-shadow:0 6px 24px rgba(138,123,255,.12)}
+.emo-title{font-size:19px;font-weight:800;margin-bottom:2px}
+.emo-tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tag{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(138,123,255,.14);color:#BDB4FF;border:1px solid rgba(138,123,255,.3)}
+.tag.warm{background:rgba(232,180,76,.12);color:var(--gold);border-color:rgba(232,180,76,.3)}
+.result p{font-size:13.5px;color:#C7CDE6;margin-top:8px}
+.gauges{display:flex;gap:14px;margin-top:12px}
+.gauge{flex:1}
+.gauge .glbl{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--faint);font-weight:700;display:flex;justify-content:space-between;margin-bottom:4px}
+.gtrack{height:8px;background:#0d1223;border-radius:6px;overflow:hidden;position:relative}
+.gfill{height:100%;border-radius:6px;transition:width .5s ease}
+.gfill.val{background:linear-gradient(90deg,var(--neg),#ffd166,var(--pos))}
+.gfill.ten{background:linear-gradient(90deg,var(--accent2),#ffd166,var(--D))}
+.delta{font-size:11px;font-weight:800;margin-left:6px}
+.delta.up{color:var(--D)} .delta.dn{color:var(--T)}
+/* ===== Progressions ===== */
+.filterbar{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch}
+.filterbar button{white-space:nowrap;background:var(--surface2);border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:6px 13px;font-size:12px;font-weight:700}
+.filterbar button.on{background:var(--accent);color:#0B0E1A;border-color:var(--accent)}
+.prog{border-left:3px solid var(--accent)}
+.prog.locked{border-left-color:var(--gold-dark)}
+.prog .pt{display:flex;align-items:center;gap:8px}
+.prog .pname{font-weight:800;font-size:15px;flex:1}
+.prog .degs{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 4px}
+.pchip{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:5px 8px;text-align:center;min-width:46px}
+.pchip .r{font-weight:800;font-size:13px}
+.pchip .c{font-size:10px;color:var(--accent2);font-weight:700}
+.prog p.pd{font-size:12.5px;color:var(--muted);margin-top:6px}
+.prog .pex{font-size:11px;color:var(--faint);margin-top:4px;font-style:italic}
+.lockmask{filter:blur(3px);pointer-events:none;user-select:none}
+.unlockcta{margin-top:8px;width:100%;background:linear-gradient(135deg,var(--gold),#d09a2e);color:#2b1f00;border:none;border-radius:10px;padding:9px;font-weight:800;font-size:13px}
+/* ===== Intervalles ===== */
+.itv{display:flex;align-items:center;gap:10px}
+.itv .semi{width:34px;height:34px;border-radius:9px;background:var(--surface2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--accent2);flex-shrink:0}
+.itv .iname{font-weight:800;font-size:14px}
+.itv .inotes{font-size:12px;color:var(--muted)}
+.itv .iemo{font-size:12px;color:#C7CDE6;margin-top:3px}
+.itv .iex{font-size:11px;color:var(--faint);font-style:italic}
+.cons{font-size:9.5px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:12px;margin-left:6px;vertical-align:middle}
+.cons.c1{background:rgba(76,201,138,.15);color:var(--T)}
+.cons.c2{background:rgba(232,180,76,.13);color:var(--gold)}
+.cons.c3{background:rgba(255,107,122,.14);color:var(--neg)}
+/* ===== Suggestions ===== */
+.sug{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.sug:last-child{border-bottom:none}
+.sug .srn{font-size:17px;font-weight:800;min-width:40px;text-align:center;color:var(--accent2)}
+.sug .sd{flex:1;font-size:12.5px;color:#C7CDE6}
+.sug .sd b{display:block;font-size:13px;color:var(--ink)}
+/* ===== Modals ===== */
+.modal{position:fixed;inset:0;background:rgba(5,7,15,.8);z-index:100;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;padding:20px 18px 30px;animation:slideUp .28s ease}
+@keyframes slideUp{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+.sheet h3{font-size:18px;font-weight:800;margin-bottom:4px}
+.sheet .close{float:right;background:var(--surface2);border:1px solid var(--line);color:var(--muted);border-radius:8px;width:30px;height:30px;font-size:15px}
+.pricebox{background:linear-gradient(135deg,rgba(232,180,76,.12),rgba(232,180,76,.03));border:1px solid rgba(232,180,76,.4);border-radius:14px;padding:14px;margin:12px 0;text-align:center}
+.pricebox .pr{font-size:30px;font-weight:800;color:var(--gold)}
+.pricebox .pv{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+.step{display:flex;gap:10px;margin:11px 0;font-size:13px;color:#C7CDE6}
+.step .n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#0B0E1A;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.idbox{display:flex;gap:8px;align-items:center;background:var(--surface2);border:1px dashed var(--accent);border-radius:12px;padding:12px;margin:10px 0}
+.idbox .div{flex:1;font-size:22px;font-weight:800;letter-spacing:2px;text-align:center;font-family:ui-monospace,Menlo,monospace}
+.btn{background:var(--accent);color:#0B0E1A;border:none;border-radius:10px;padding:11px 14px;font-weight:800;font-size:14px;width:100%;margin-top:8px}
+.btn.ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#d09a2e);color:#2b1f00}
+input.txt{width:100%;background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:12px;font-size:17px;text-align:center;letter-spacing:3px;font-weight:800;text-transform:uppercase;font-family:ui-monospace,Menlo,monospace;margin-top:8px}
+.msg{font-size:13px;font-weight:700;text-align:center;margin-top:8px;min-height:18px}
+.msg.ok{color:var(--T)} .msg.err{color:var(--neg)}
+.paylogos{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.paylogo{font-size:11px;font-weight:800;padding:5px 11px;border-radius:8px}
+.mvola{background:#ffd400;color:#4a2d00}.orange{background:#ff7900;color:#fff}
+.freecount{font-size:11px;color:var(--gold);font-weight:700}
+footer{margin-top:24px;text-align:center;font-size:11px;color:var(--faint);padding-bottom:8px}
+@media(min-width:600px){.degrow{gap:8px}.chordbox .rn{font-size:30px}}
+</style>
+</head>
+<body>
+<header>
+  <div id="brandTap"><div class="fb">f</div><div class="bn">APP Mada</div></div>
+  <div class="title-block">
+    <div class="app-name">Rhay Harmonics</div>
+    <div class="app-sub" data-i="sub">Émotions & harmonie</div>
+  </div>
+  <button class="hdr-btn" id="langBtn">MG</button>
+  <button class="hdr-btn" id="proBadge">☆ PRO</button>
+</header>
+
+<main>
+<!-- ============ PAGE ANALYSE ============ -->
+<div class="page on" id="pg-analyse">
+  <div class="card">
+    <label class="lbl" data-i="key">Tonalité</label>
+    <div class="row">
+      <select id="keySel"></select>
+      <div class="seg" style="flex:1">
+        <button id="modeMaj" class="on" data-i="major">Majeur</button>
+        <button id="modeMin" data-i="minor">Mineur</button>
+      </div>
+    </div>
+    <div class="row" id="harmRow" style="display:none;margin-top:8px">
+      <label style="font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center">
+        <input type="checkbox" id="harmV" checked> <span data-i="harmv">V majeur (mineur harmonique) — tension classique</span>
+      </label>
+    </div>
+  </div>
+
+  <h2 class="sec" data-i="chordA">Accord de départ</h2>
+  <div class="card">
+    <div class="degrow" id="degA"></div>
+    <label class="lbl" data-i="bassA">Basse / renversement</label>
+    <select id="invA"></select>
+    <div class="chordbox" id="boxA"></div>
+    <div class="piano" id="pianoA"></div>
+  </div>
+
+  <div class="arrowmid">⬇ ⬇ ⬇</div>
+
+  <h2 class="sec" data-i="chordB">Accord d'arrivée</h2>
+  <div class="card">
+    <div class="degrow" id="degB"></div>
+    <label class="lbl" data-i="bassB">Basse / renversement</label>
+    <select id="invB"></select>
+    <div class="chordbox" id="boxB"></div>
+    <div class="piano" id="pianoB"></div>
+  </div>
+
+  <div class="result" id="resBox"></div>
+
+  <h2 class="sec"><span data-i="andnext">Et ensuite ? Suggestions</span></h2>
+  <div class="card" id="sugBox"></div>
+</div>
+
+<!-- ============ PAGE PROGRESSIONS ============ -->
+<div class="page" id="pg-prog">
+  <div class="card" style="padding:10px 14px">
+    <div class="row">
+      <select id="keySel2"></select>
+      <span class="freecount" id="progCount"></span>
+    </div>
+  </div>
+  <div class="filterbar" id="emoFilter"></div>
+  <div id="progList"></div>
+</div>
+
+<!-- ============ PAGE INTERVALLES ============ -->
+<div class="page" id="pg-itv">
+  <div class="card" style="padding:10px 14px">
+    <label class="lbl" data-i="rootnote">Note de départ</label>
+    <select id="rootSel"></select>
+    <div class="hint" data-i="itvhint">Touchez ▶ pour entendre l'intervalle (mélodique puis harmonique).</div>
+  </div>
+  <div id="itvList"></div>
+</div>
+
+<!-- ============ PAGE PRO ============ -->
+<div class="page" id="pg-pro">
+  <div class="card" style="text-align:center">
+    <div style="font-size:40px">🎹</div>
+    <div class="emo-title">Rhay Harmonics PRO</div>
+    <p style="font-size:13px;color:var(--muted);margin-top:6px" data-i="prodesc">Débloquez l'outil complet du compositeur : toute la bibliothèque de progressions, les accords d'emprunt, toutes les suggestions et l'analyse avancée.</p>
+    <div class="pricebox"><div class="pr">10 000 Ar</div><div class="pv" data-i="once">Paiement unique · à vie · hors ligne</div>
+      <div class="paylogos"><span class="paylogo mvola">MVola</span><span class="paylogo orange">Orange Money</span></div>
+    </div>
+    <div id="proStateBox"></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:8px" data-i="included">Inclus dans le PRO</h3>
+    <div class="step"><div class="n">✓</div><div data-i="f1">28 progressions d'accords avec effets psychologiques détaillés (8 gratuites)</div></div>
+    <div class="step"><div class="n">✓</div><div data-i="f2">Accords d'emprunt : iv, ♭VI, ♭VII, ♭III, V/V, napolitaine ♭II…</div></div>
+    <div class="step"><div class="n">✓</div><div data-i="f3">Toutes les suggestions « Et ensuite ? » (6+ par accord)</div></div>
+    <div class="step"><div class="n">✓</div><div data-i="f4">Lecture audio de toutes les progressions dans les 24 tonalités</div></div>
+    <div class="step"><div class="n">✓</div><div data-i="f5">Soutien direct à un développeur malgache 🇲🇬</div></div>
+  </div>
+  <footer>Rhay Harmonics v1.0 · APP Mada · Antananarivo 🇲🇬</footer>
+</div>
+</main>
+
+<nav class="tabs">
+  <button class="on" data-pg="analyse"><span class="ico">🔀</span><span data-i="tAna">Analyse</span></button>
+  <button data-pg="prog"><span class="ico">🎼</span><span data-i="tProg">Progressions</span></button>
+  <button data-pg="itv"><span class="ico">📐</span><span data-i="tItv">Intervalles</span></button>
+  <button data-pg="pro"><span class="ico">👑</span><span>PRO</span></button>
+</nav>
+
+<!-- ===== Modal PRO activation ===== -->
+<div class="modal" id="mPro"><div class="sheet">
+  <button class="close" onclick="closeModal('mPro')">✕</button>
+  <h3 data-i="actTitle">Activer PRO — 10 000 Ar</h3>
+  <div class="step"><div class="n">1</div><div><span data-i="s1">Copiez votre identifiant appareil ci-dessous :</span></div></div>
+  <div class="idbox"><div class="div" id="devIdTxt">----</div><button class="hdr-btn" id="copyId" data-i="copy">Copier</button></div>
+  <div class="step"><div class="n">2</div><div data-i="s2">Envoyez-le par SMS au <b>034 97 429 61</b> et payez 10 000 Ar par MVola ou Orange Money.</div></div>
+  <div class="step"><div class="n">3</div><div data-i="s3">Vous recevrez votre code d'activation. Entrez-le ici :</div></div>
+  <input class="txt" id="actCode" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off">
+  <div class="msg" id="actMsg"></div>
+  <button class="btn gold" id="actBtn" data-i="activate">Activer maintenant</button>
+</div></div>
+
+<!-- ===== Modal admin PIN ===== -->
+<div class="modal" id="mPin"><div class="sheet">
+  <button class="close" onclick="closeModal('mPin')">✕</button>
+  <h3>Accès administrateur</h3>
+  <input class="txt" id="pinInput" maxlength="6" placeholder="••••••" inputmode="numeric" type="password">
+  <div class="msg" id="pinMsg"></div>
+  <button class="btn" id="pinBtn">Valider</button>
+</div></div>
+
+<!-- ===== Modal admin generator ===== -->
+<div class="modal" id="mGen"><div class="sheet">
+  <button class="close" onclick="closeModal('mGen')">✕</button>
+  <h3>Générateur de codes — Rhay Harmonics</h3>
+  <p class="hint">Entrez l'identifiant appareil du client (XXXX-XXXX)</p>
+  <input class="txt" id="genInput" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off">
+  <button class="btn" id="genBtn">Générer le code</button>
+  <div class="idbox" style="margin-top:14px"><div class="div" id="genOut">----</div><button class="hdr-btn" id="genCopy">Copier</button></div>
+  <button class="btn ghost" id="genUnlockSelf">🔓 Débloquer CET appareil</button>
+  <div class="msg" id="genMsg"></div>
+</div></div>
+
+<script>
+/* ================= CRYPTO (SHA-256 + HMAC pur JS, compatible file:// & WebView) ================= */
+function sha256bytes(msgBytes){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const l=msgBytes.length, bitLen=l*8;
+  const padded=new Uint8Array(((l+8)>>6<<6)+64);
+  padded.set(msgBytes); padded[l]=0x80;
+  const dv=new DataView(padded.buffer);
+  dv.setUint32(padded.length-4,bitLen>>>0); dv.setUint32(padded.length-8,Math.floor(bitLen/4294967296));
+  const w=new Int32Array(64);
+  const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let i=0;i<padded.length;i+=64){
+    for(let t=0;t<16;t++) w[t]=dv.getInt32(i+t*4);
+    for(let t=16;t<64;t++){const s0=rr(w[t-15],7)^rr(w[t-15],18)^(w[t-15]>>>3);const s1=rr(w[t-2],17)^rr(w[t-2],19)^(w[t-2]>>>10);w[t]=(w[t-16]+s0+w[t-7]+s1)|0;}
+    let[a,b,c,d,e,f,g,h]=H;
+    for(let t=0;t<64;t++){
+      const S1=rr(e,6)^rr(e,11)^rr(e,25), ch=(e&f)^(~e&g), t1=(h+S1+ch+K[t]+w[t])|0;
+      const S0=rr(a,2)^rr(a,13)^rr(a,22), maj=(a&b)^(a&c)^(b&c), t2=(S0+maj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    H=[(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+  }
+  const out=new Uint8Array(32), ov=new DataView(out.buffer);
+  H.forEach((x,i)=>ov.setInt32(i*4,x));
+  return out;
+}
+function strBytes(s){const b=[];for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c<128)b.push(c);else if(c<2048){b.push(192|c>>6,128|c&63)}else{b.push(224|c>>12,128|c>>6&63,128|c&63)}}return new Uint8Array(b);}
+function hmacSha256(keyStr,msgStr){
+  let key=strBytes(keyStr);
+  if(key.length>64)key=sha256bytes(key);
+  const k=new Uint8Array(64);k.set(key);
+  const ip=new Uint8Array(64),op=new Uint8Array(64);
+  for(let i=0;i<64;i++){ip[i]=k[i]^0x36;op[i]=k[i]^0x5c;}
+  const msg=strBytes(msgStr);
+  const inner=new Uint8Array(64+msg.length);inner.set(ip);inner.set(msg,64);
+  const ih=sha256bytes(inner);
+  const outer=new Uint8Array(64+32);outer.set(op);outer.set(ih,64);
+  return sha256bytes(outer);
+}
+/* ================= LICENCE APP MADA ================= */
+const APP_SECRET="RHAYHARM-2026-MG-x9Kp3TzQ7vLmB4";
+const ADMIN_PIN="090610";
+const ALPHA="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function fmtId(s){return s.slice(0,4)+"-"+s.slice(4,8);}
+function getDeviceId(){
+  let id=localStorage.getItem("rh_devid");
+  if(!id){
+    let s="";const r=new Uint8Array(8);
+    (window.crypto&&crypto.getRandomValues)?crypto.getRandomValues(r):r.forEach((_,i)=>r[i]=Math.floor(Math.random()*256));
+    for(let i=0;i<8;i++)s+=ALPHA[r[i]%32];
+    id=fmtId(s);localStorage.setItem("rh_devid",id);
+  }
+  return id;
+}
+function codeFor(devId){
+  const h=hmacSha256(APP_SECRET,devId.toUpperCase().replace(/[^A-Z2-9]/g,""));
+  let s="";for(let i=0;i<8;i++)s+=ALPHA[h[i]%32];
+  return fmtId(s);
+}
+function isPro(){return localStorage.getItem("rh_pro")===codeFor(getDeviceId());}
+function activate(code){
+  const clean=code.toUpperCase().replace(/[^A-Z2-9]/g,"");
+  if(clean.length!==8)return false;
+  if(fmtId(clean)===codeFor(getDeviceId())){localStorage.setItem("rh_pro",fmtId(clean));return true;}
+  return false;
+}
+function copyText(t,cb){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>cb(true)).catch(()=>copyFallback(t,cb));}
+  else copyFallback(t,cb);
+}
+function copyFallback(t,cb){
+  try{const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");document.body.removeChild(ta);if(ok)return cb(true);}catch(e){}
+  prompt("Copiez manuellement :",t);cb(false);
+}
+/* ================= i18n FR / MG ================= */
+const I18N={
+ fr:{sub:"Émotions & harmonie",key:"Tonalité",major:"Majeur",minor:"Mineur",harmv:"V majeur (mineur harmonique) — tension classique",
+  chordA:"Accord de départ",chordB:"Accord d'arrivée",bassA:"Basse / renversement",bassB:"Basse / renversement",
+  andnext:"Et ensuite ? Suggestions",tAna:"Analyse",tProg:"Progressions",tItv:"Intervalles",rootnote:"Note de départ",
+  itvhint:"Touchez ▶ pour entendre l'intervalle (mélodique puis harmonique).",
+  prodesc:"Débloquez l'outil complet du compositeur : toute la bibliothèque de progressions, les accords d'emprunt, toutes les suggestions et l'analyse avancée.",
+  once:"Paiement unique · à vie · hors ligne",included:"Inclus dans le PRO",
+  f1:"28 progressions d'accords avec effets psychologiques détaillés (8 gratuites)",
+  f2:"Accords d'emprunt : iv, ♭VI, ♭VII, ♭III, V/V, napolitaine ♭II…",
+  f3:"Toutes les suggestions « Et ensuite ? » (6+ par accord)",
+  f4:"Lecture audio de toutes les progressions dans les 24 tonalités",
+  f5:"Soutien direct à un développeur malgache 🇲🇬",
+  actTitle:"Activer PRO — 10 000 Ar",s1:"Copiez votre identifiant appareil ci-dessous :",
+  s2:"Envoyez-le par SMS au 034 97 429 61 et payez 10 000 Ar par MVola ou Orange Money.",
+  s3:"Vous recevrez votre code d'activation. Entrez-le ici :",copy:"Copier",activate:"Activer maintenant",
+  proOn:"✅ PRO activé sur cet appareil — merci !",proOff:"Version gratuite — certains contenus sont verrouillés 🔒",
+  unlock:"🔓 Débloquer avec PRO (10 000 Ar)",locked:"Réservé PRO",freeprog:"progressions gratuites sur",
+  all:"Tout",valence:"Valence (triste ↔ joyeux)",tension:"Tension (repos ↔ urgence)",
+  playA:"Écouter A",playB:"Écouter B",playAB:"Écouter A → B",playprog:"Écouter la progression",
+  badcode:"Code invalide. Vérifiez et réessayez.",okcode:"PRO activé ! Bonne composition 🎉",copied:"Copié !",
+  effect:"Effet psychologique",moresug:"suggestions de plus",bassw:"Basse :",bassmov:"Mouvement de basse :",dep:"départ",arr:"arrivée",fromto:["de","vers"],borroww:"Emprunt",consA:"Consonant",consB:"Intermédiaire",consC:"Dissonant",bassword:"basse",fnT:"TONIQUE · repos",fnS:"SOUS-DOM. · mouvement",fnD:"DOMINANTE · tension"},
+ mg:{sub:"Fihetseham-po & feon-kira",key:"Gama (Tonalité)",major:"Majeur",minor:"Mineur",harmv:"V majeur (minera armonika) — fanerena mahazatra",
+  chordA:"Akôro fiaingana",chordB:"Akôro fiafarana",bassA:"Basy / famadihana",bassB:"Basy / famadihana",
+  andnext:"Ary avy eo ? Soso-kevitra",tAna:"Famakafakana",tProg:"Firindran'akôro",tItv:"Elanelana",rootnote:"Naoty fiaingana",
+  itvhint:"Tsindrio ▶ handrenesana ny elanelana (mifanesy dia miaraka).",
+  prodesc:"Sokafy ny fitaovana feno ho an'ny mpamoron-kira : ny firindran'akôro rehetra, ny akôro nindramina, ny soso-kevitra rehetra ary ny famakafakana lalina.",
+  once:"Fandoavana indray mandeha · mandrakizay · tsy mila internet",included:"Ao anatin'ny PRO",
+  f1:"Firindran'akôro 28 miaraka amin'ny fihetseham-po (8 maimaim-poana)",
+  f2:"Akôro nindramina : iv, ♭VI, ♭VII, ♭III, V/V, ♭II…",
+  f3:"Ny soso-kevitra « Ary avy eo ? » rehetra (6+ isaky ny akôro)",
+  f4:"Fihainoana ny firindrana rehetra amin'ny gama 24",
+  f5:"Fanohanana mivantana mpamorona malagasy 🇲🇬",
+  actTitle:"Alefaso PRO — 10 000 Ar",s1:"Adikao ny laharan'ny findainao eto ambany :",
+  s2:"Alefaso SMS amin'ny 034 97 429 61 ary mandoava 10 000 Ar amin'ny MVola na Orange Money.",
+  s3:"Hahazo kaody ianao. Ampidiro eto :",copy:"Adika",activate:"Alefaso izao",
+  proOn:"✅ PRO efa misokatra amin'ity finday ity — misaotra !",proOff:"Kinova maimaim-poana — misy zavatra mihidy 🔒",
+  unlock:"🔓 Sokafy amin'ny PRO (10 000 Ar)",locked:"PRO ihany",freeprog:"maimaim-poana amin'ny",
+  all:"Rehetra",valence:"Valence (malahelo ↔ faly)",tension:"Fanerena (milamina ↔ mihenjana)",
+  playA:"Henoy A",playB:"Henoy B",playAB:"Henoy A → B",playprog:"Henoy ny firindrana",
+  badcode:"Kaody diso. Avereno jerena.",okcode:"PRO misokatra ! Mirary famoronana 🎉",copied:"Voadika !",
+  effect:"Fihetseham-po ateraka",moresug:"soso-kevitra fanampiny",bassw:"Basy :",bassmov:"Fihetsiky ny basy :",dep:"fiaingana",arr:"fiafarana",fromto:["avy amin'ny","mankany amin'ny"],borroww:"Findramana",consA:"Mirindra",consB:"Antenantenany",consC:"Mifanipaka",bassword:"basy",fnT:"TONIQUE · fitsaharana",fnS:"SOUS-DOM. · fihetsika",fnD:"DOMINANTE · fanerena"}
+};
+let LANG=localStorage.getItem("rh_lang")||"fr";
+function t(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.fr[k]||k;}
+function applyLang(){
+  document.querySelectorAll("[data-i]").forEach(el=>{el.innerHTML=t(el.dataset.i);});
+  document.getElementById("langBtn").textContent=LANG==="fr"?"MG":"FR";
+}
+/* ================= THÉORIE MUSICALE ================= */
+const NOTES=["Do","Do♯","Ré","Ré♯","Mi","Fa","Fa♯","Sol","Sol♯","La","La♯","Si"];
+const MAJ={ivl:[0,2,4,5,7,9,11],q:["M","m","m","M","M","m","d"],rn:["I","ii","iii","IV","V","vi","vii°"],fn:["T","S","T","S","D","T","D"]};
+const MIN={ivl:[0,2,3,5,7,8,10],q:["m","d","M","m","m","M","M"],rn:["i","ii°","III","iv","v","VI","VII"],fn:["T","S","T","S","D","T","S"]};
+function LL(a){return LANG==="mg"?a[1]:a[0];}
+/* Accords d'emprunt (PRO) — textes bilingues [fr,mg] */
+const BORROW_MAJ=[
+ {r:5,q:"m",rn:"iv",fn:"S",emo:["Doux-amer, adieu tendre","Mamy-mangidy, veloma malefaka"],d:["Emprunt au mineur : la « larme hollywoodienne ». Après IV majeur, il serre le cœur.","Nindramina tamin'ny minera : ilay « ranomason'i Hollywood ». Aorian'ny IV majeur dia manindrona ny fo."]},
+ {r:10,q:"M",rn:"♭VII",fn:"S",emo:["Cool, libre, rock","Milamina, afaka, rock"],d:["Détente rebelle empruntée au mixolydien : sensation de route ouverte.","Fialan-tsasatra mikomy avy amin'ny mixolydien : tsapa ny lalana misokatra."]},
+ {r:8,q:"M",rn:"♭VI",fn:"S",emo:["Épique, ailleurs","Epika, any an-kafa"],d:["Basculement cinématographique : on quitte soudain le monde connu.","Fivadihana toy ny sarimihetsika : miala tampoka amin'ny tontolo fantatra."]},
+ {r:3,q:"M",rn:"♭III",fn:"T",emo:["Surprise héroïque","Fahagagana mahery fo"],d:["Éclat inattendu, couleur de bande-annonce.","Famirapiratana tsy nampoizina, lokon'ny bande-annonce."]},
+ {r:2,q:"M",rn:"V/V",fn:"D",emo:["Élan lumineux","Firohotana mazava"],d:["Dominante secondaire : pousse avec optimisme vers V.","Dominante faharoa : manosika amim-panantenana mankany amin'ny V."]}];
+const BORROW_MIN=[
+ {r:1,q:"M",rn:"♭II",fn:"S",emo:["Menace, ombre","Fandrahonana, aloka"],d:["Sixte napolitaine / couleur phrygienne : drame espagnol, danger élégant.","Sixte napolitaine / loko phrygien : drama espaniola, loza kanto."]},
+ {r:5,q:"M",rn:"IV",fn:"S",emo:["Espoir dorien","Fanantenana dorian"],d:["IV majeur en mineur : lueur folk inattendue dans la pénombre.","IV majeur ao anaty minera : tselatra folk tsy nampoizina ao anaty aizim-pito."]},
+ {r:2,q:"M",rn:"V/v",fn:"D",emo:["Poussée dramatique","Fanosehana mampihetsi-po"],d:["Dominante secondaire vers la dominante : escalade de tension.","Dominante faharoa mankany amin'ny dominante : fiakaran'ny fanerena."]}];
+/* Émotions par degré — [[titre fr,mg],[desc fr,mg]] */
+const DEG_EMO={
+ M:[[["Foyer, paix, affirmation","Fonenana, fiadanana, fahatokiana"],["Le point de repos absolu. Tout revient ici : sécurité, vérité, conclusion.","Ny toeram-pitsaharana faratampony. Eto no miverina ny zava-drehetra : filaminana, fahamarinana, famaranana."]],
+    [["Douceur en mouvement","Halemem-po mihetsika"],["Mineur tendre qui prépare sans brusquer : élégance, politesse harmonique.","Minera malefaka manomana tsy an-tery : hakanto, fahalalam-pomba ara-peo."]],
+    [["Ambigu, suspendu","Miroahana, mihantona"],["Ni maison ni départ : rêverie flottante, introspection fragile.","Tsy an-trano, tsy lasa : nofinofy mitsingevana, fisaintsainana marefo."]],
+    [["Ouverture, élan","Fisokafana, firohotana"],["On quitte le foyer avec confiance : grand air, générosité, hymne.","Miala ny fonenana amim-pahatokiana : habakabaka, fahalalahan-tanana, hira miakatra."]],
+    [["Tension, appel","Fanerena, antso"],["L'accord qui « veut » rentrer : attente, désir, question posée.","Ilay akôro « te-hody » : fiandrasana, faniriana, fanontaniana mipetraka."]],
+    [["Mélancolie lumineuse","Embona mamirapiratra"],["Le cœur secret de la gamme majeure : nostalgie, confidence, vulnérabilité.","Ny fo miafin'ny gama majeur : hanina, tsiambaratelo, fahalemena."]],
+    [["Instabilité maximale","Tsy fandriam-po tanteraka"],["Diminué sur la sensible : vertige, urgence, il FAUT résoudre.","Diminué eo amin'ny sensible : fanina, hamehana, TSY MAINTSY mitady vahaolana."]]],
+ m:[[["Gravité, vérité sombre","Hamafy, fahamarinana maizina"],["Le foyer mineur : intériorité, dignité dans la tristesse.","Ny fonenana minera : aim-panahy anaty, fahamendrehana ao anatin'ny alahelo."]],
+    [["Fragilité anxieuse","Fahamarefoana feno tebiteby"],["Diminué : sol qui se dérobe, inquiétude sourde.","Diminué : tany mihozongozona, ahiahy mangina."]],
+    [["Souvenir de lumière","Fahatsiarovana hazavana"],["Le relatif majeur : espoir aperçu depuis l'ombre.","Ny majeur havana : fanantenana tazana avy ao anaty aizina."]],
+    [["Lamentation","Fitomaniana"],["La sous-dominante mineure : le poids qui s'accentue, la plainte.","Ny sous-dominante minera : vesatra mihamavesatra, fitarainana."]],
+    [["Tension voilée (v) / brûlante (V)","Fanerena misarona (v) / mirehitra (V)"],["En mineur naturel : brume modale. En harmonique : appel dramatique classique.","Amin'ny minera voajanahary : zavona modal. Amin'ny armonika : antso mampihetsi-po klasika."]],
+    [["Refuge doux-amer","Fialofana mamy sy mangidy"],["Majeur consolateur : une main sur l'épaule dans la nuit.","Majeur mpampionona : tanana apetraka eo an-tsoroka ao anatin'ny alina."]],
+    [["Élan archaïque","Herim-po fahagola"],["Sous-tonique majeure : force modale, épopée, folk ancien.","Sous-tonique majeur : hery modal, epika, folk fahagola."]]]};
+function chordNotes(rootPc,q){const th=q==="M"?4:3;const fi=q==="d"?6:7;return[rootPc%12,(rootPc+th)%12,(rootPc+fi)%12];}
+function chordName(rootPc,q){return NOTES[rootPc%12]+(q==="m"?"m":q==="d"?"dim":"");}
+/* ================= MOTEUR DE TRANSITION ================= */
+function fnLabel(f){return f==="T"?t("fnT"):f==="S"?t("fnS"):t("fnD");}
+/* CADENCES : [ [titre fr,mg], [ [tag fr,mg]×3 ], [texte fr,mg] ] */
+const CADENCES={
+ "M|V>I":[["Cadence parfaite — Résolution, satisfaction","Cadence parfaite — Famahana, fahafaham-po"],[["Soulagement","Fanamaivanana"],["Accomplissement","Fahatanterahana"],["Retour","Fiverenana"]],["La question trouve sa réponse : la tension de V se dissout dans le foyer. C'est le « point final » émotionnel le plus fort de la musique occidentale — le cerveau est récompensé, la phrase respire.","Mahita valiny ny fanontaniana : levona ao amin'ny fonenana ny fanerena avy amin'ny V. Io no « teboka farany » mahery indrindra amin'ny mozika — afa-po ny atidoha, maka aina ny fehezanteny."]],
+ "M|IV>I":[["Cadence plagale — Solennité douce","Cadence plagale — Fahamasinana malefaka"],[["Paix","Fiadanana"],["Sacré","Masina"],["Amen","Amena"]],["La fin « Amen » des églises : pas de sensible qui pousse, juste une descente sereine vers le repos. Effet de bénédiction, de sagesse, de chaleur enveloppante.","Ny famaranana « Amena » any am-piangonana : tsy misy sensible manosika, fidinana milamina mankany amin'ny fitsaharana. Tsapa toy ny tsodrano, fahendrena, hafanana mamihina."]],
+ "M|V>vi":[["Cadence rompue — Attente déçue, poésie","Cadence rompue — Fiandrasana diso, poezia"],[["Surprise","Tampoka"],["Mélancolie","Embona"],["Suspens","Fihantonana"]],["L'oreille attendait le foyer (I)… et reçoit son ombre mineure. Déception élégante qui prolonge le récit : idéal pour repousser la fin et toucher le cœur.","Niandry ny fonenana (I) ny sofina… kanjo ny alokany minera no azo. Fahadisoam-panantenana kanto manalava ny tantara : tsara raha te-hanemotra ny farany sy hikasika ny fo."]],
+ "M|I>V":[["Demi-cadence — Question ouverte","Demi-cadence — Fanontaniana misokatra"],[["Attente","Fiandrasana"],["Élan","Firohotana"],["Respiration","Fakàna aina"]],["On quitte la maison pour la tension : la phrase reste « en l'air », comme une question posée. Le public se penche en avant.","Miala ny trano mankany amin'ny fanerena : mihantona ny fehezanteny, toy ny fanontaniana mipetraka. Miondrika manatona ny mpihaino."]],
+ "M|ii>V":[["Préparation classique — La tension se construit","Fanomanana klasika — Mitombo ny fanerena"],[["Anticipation","Fiomanana"],["Élégance","Hakanto"],["Logique","Lojika"]],["Le mouvement de quinte descendante le plus naturel : ii glisse vers V comme une inspiration avant de parler. Fondation du jazz et de la chanson.","Ny quinte midina voajanahary indrindra : mitsoriaka mankany amin'ny V ny ii, toy ny fakàna aina alohan'ny hiteny. Fototry ny jazz sy ny hira."]],
+ "M|IV>V":[["Montée d'énergie — Décollage","Fiakaran'ny hery — Fiaingana"],[["Puissance","Hery"],["Espoir","Fanantenana"],["Poussée","Fanosehana"]],["Deux majeurs qui montent par seconde : l'énergie s'accumule, le refrain arrive. Sensation d'ascension collective.","Majeur roa miakatra : mivangongo ny angovo, ho avy ny refrain. Tsapa toy ny fiakarana iaraha-manao."]],
+ "M|I>vi":[["Bascule douce vers l'ombre","Fivadihana malefaka mankany amin'ny aloka"],[["Nostalgie","Hanina"],["Confidence","Tsiambaratelo"],["Tendresse","Halemem-po"]],["Deux notes communes : le paysage reste, la lumière change. Le sourire devient pensif — cœur du songwriting émotionnel.","Naoty roa iombonana : mijanona ny tontolo, miova ny hazavana. Lasa mieritreritra ny tsiky — fon'ny hira feno fihetseham-po."]],
+ "M|vi>IV":[["Consolation — L'ombre s'ouvre","Fampiononana — Misokatra ny aloka"],[["Réconfort","Fampiononana"],["Espoir","Fanantenana"],["Chaleur","Hafanana"]],["Du mineur intime vers le majeur généreux : la confidence trouve une épaule. Pilier des refrains modernes.","Avy amin'ny minera manokana mankany amin'ny majeur malala-tanana : mahita soroka itehenana ny tsiambaratelo. Andrin'ny refrain maoderina."]],
+ "M|I>IV":[["Ouverture — On prend le large","Fisokafana — Mivoaka amin'ny habakabaka"],[["Liberté","Fahafahana"],["Générosité","Fahalalahana"],["Air","Rivotra"]],["Le foyer s'ouvre sur la sous-dominante : sensation d'espace, de départ confiant, d'hymne qui se lève.","Misokatra amin'ny sous-dominante ny fonenana : tsapa ny habakabaka, ny fiaingana amim-pahatokiana, ny hira miakatra."]],
+ "M|IV>iv":[["Emprunt mineur — La larme","Findramana minera — Ny ranomaso"],[["Doux-amer","Mamy-mangidy"],["Adieu","Veloma"],["Cinéma","Sinema"]],["Le IV s'assombrit en iv avant de rentrer : c'est LA « larme hollywoodienne ». Un au revoir tendre, un souvenir qui serre la gorge.","Mihamaizina ho iv ny IV alohan'ny hody : io ilay « ranomason'i Hollywood ». Veloma malefaka, fahatsiarovana manindrona am-po."]],
+ "M|vii°>I":[["Résolution de la sensible","Famahana ny sensible"],[["Délivrance","Fanafahana"],["Précision","Fahitsiana"],["Lumière","Hazavana"]],["L'instabilité maximale fond dans le foyer : soulagement chirurgical, porte qui s'ouvre enfin.","Mitsonika ao amin'ny fonenana ny tsy fandriam-po fara-tampony : fanamaivanana tonga lafatra, varavarana misokatra ihany amin'ny farany."]],
+ "M|iii>vi":[["Chaîne d'introspection","Rojon'ny fisaintsainana"],[["Rêverie","Nofinofy"],["Profondeur","Halalina"],["Fragilité","Fahamarefoana"]],["Deux mineurs par quinte : on descend dans les pensées, la narration devient intérieure.","Minera roa mifanelanelana quinte : midina ao anaty eritreritra, lasa anaty ny fitantarana."]],
+ "M|V>IV":[["Détente rétro (V→IV)","Fialan-tsasatra retro (V→IV)"],[["Cool","Milamina"],["Rock","Rock"],["Refus","Fandavana"]],["On refuse de conclure : la tension redescend d'un cran au lieu de résoudre. Geste décontracté typique du rock et du blues — hausser les épaules avec style.","Mandà tsy hamarana : midina ambaratonga iray ny fanerena fa tsy voavaha. Fihetsika tony mahazatra ny rock sy ny blues."]],
+ "m|V>i":[["Cadence parfaite mineure — Destin scellé","Cadence parfaite minera — Anjara voatendry"],[["Gravité","Hamafy"],["Fatalité","Anjara"],["Résolution","Famahana"]],["La tension harmonique retombe dans le foyer sombre : conclusion tragique et digne, très « classique ».","Milatsaka ao amin'ny fonenana maizina ny fanerena : famaranana mampalahelo nefa mendrika, tena « klasika »."]],
+ "m|iv>i":[["Plagale mineure — Deuil apaisé","Plagale minera — Fisaonana nionona"],[["Recueillement","Fivavahana"],["Douceur triste","Alahelo malefaka"],["Acceptation","Fanekena"]],["La plainte se dépose : tristesse acceptée, presque sacrée.","Mipetraka ny fitarainana : alahelo ekena, saika masina."]],
+ "m|i>VI":[["Refuge — Une main tendue","Fialofana — Tanana atolotra"],[["Consolation","Fampiononana"],["Espoir voilé","Fanantenana misarona"],["Tendresse","Halemem-po"]],["Du foyer sombre vers le majeur consolateur : la nuit reste, mais quelqu'un allume une bougie.","Avy amin'ny fonenana maizina mankany amin'ny majeur mpampionona : mbola alina, saingy misy mandrehitra labozia."]],
+ "m|i>VII":[["Élan modal — L'épopée commence","Herim-po modal — Manomboka ny epika"],[["Détermination","Fahavononana"],["Folk","Folk"],["Marche","Dia"]],["La sous-tonique majeure soulève le mineur : énergie ancienne, départ de héros.","Manainga ny minera ny sous-tonique majeur : hery fahagola, fiaingan'ny mahery fo."]],
+ "m|VII>VI":[["Descente andalouse (fragment)","Fidinana andaloziana (sombiny)"],[["Fatalité","Anjara"],["Passion","Firehetam-po"],["Espagne","Espaina"]],["Marche descendante inexorable : chaque pas rapproche d'un destin qu'on ne peut éviter.","Dia midina tsy azo sakanana : isaky ny dingana dia manakaiky anjara tsy azo ialana."]],
+ "m|VI>V":[["Le piège se referme","Mihidy ny fandrika"],[["Drame","Drama"],["Tension","Fanerena"],["Imminence","Antomotra"]],["♭VI glisse d'un demi-ton vers la dominante : l'étau se resserre, le climax est proche.","Mitsoriaka antsasa-tôna mankany amin'ny dominante ny ♭VI : mihamafy ny fanerena, akaiky ny tampon-tantara."]],
+ "m|III>VII":[["Envolée épique","Fiakarana epika"],[["Grandeur","Halehibe"],["Cinéma","Sinema"],["Souffle","Fofonaina"]],["Deux majeurs au-dessus de la pénombre : la caméra s'élève, l'horizon s'élargit.","Majeur roa ambonin'ny aizina : miakatra ny fakan-tsary, mivelatra ny faravodilanitra."]],
+ "m|i>V":[["Demi-cadence mineure — Le drame s'annonce","Demi-cadence minera — Manambara ny drama"],[["Attente","Fiandrasana"],["Gravité","Hamafy"],["Imminence","Antomotra"]],["Le foyer sombre se tend vers la dominante : la phrase reste suspendue au bord du précipice. Avec le V majeur (mineur harmonique), la sensible aiguise l'attente — c'est l'inspiration avant l'aveu.","Mihenjana mankany amin'ny dominante ny fonenana maizina : mihantona eo amoron-tevana ny fehezanteny. Miaraka amin'ny V majeur (minera armonika) dia maranitra kokoa ny fiandrasana — fakàna aina alohan'ny fiaiken-keloka."]],
+ "m|i>v":[["Vers la tension voilée","Mankany amin'ny fanerena misarona"],[["Brume","Zavona"],["Modal","Modal"],["Retenue","Fifehezana"]],["Sans sensible, le v mineur tend sans brûler : tension pudique, voile qui se lève à moitié. Couleur folk et modale, drame contenu.","Tsy misy sensible, ka mihenjana tsy mirehitra ny v minera : fanerena saro-kenatra, voaly miakatra sasany. Loko folk sy modal, drama voafehy."]],
+ "m|ii°>V":[["Le piège classique (ii°–V)","Ny fandrika klasika (ii°–V)"],[["Angoisse","Tebiteby"],["Logique","Lojika"],["Précipitation","Firotsahana"]],["La fragilité du diminué se précipite dans la dominante : enchaînement implacable, l'issue dramatique devient inévitable.","Mirotsaka ao amin'ny dominante ny fahamarefoan'ny diminué : fifanesesana tsy azo ihodivirana, lasa tsy azo ialana ny famaranana mampihetsi-po."]]};
+function rootMotionTxt(semi){
+  const s=((semi%12)+12)%12;
+  if(s===0)return[["Même basse fondamentale","Basy fototra mitovy"],["Changement de couleur sur place : l'harmonie respire sans bouger.","Miova loko eo am-pitoerana : maka aina ny akôro nefa tsy mihetsika."]];
+  if(s===5)return[["Quinte descendante (le mouvement roi)","Quinte midina (ny fihetsika mpanjaka)"],["Le mouvement de basse le plus fort et naturel : l'oreille le perçoit comme une évidence, une chute gravitationnelle satisfaisante.","Ny fihetsiky ny basy mahery sy voajanahary indrindra : tsapan'ny sofina ho zavatra mazava ho azy, fianjerana mahafa-po."]];
+  if(s===7)return[["Quinte ascendante","Quinte miakatra"],["Mouvement d'éloignement : on s'écarte du centre, sensation d'ouverture ou de départ.","Fihetsika manalavitra : miala amin'ny ivo, tsapa ny fisokafana na ny fiaingana."]];
+  if(s===2||s===1)return[["Seconde ascendante","Seconde miakatra"],["Progression pas à pas : narration fluide, montée d'intensité naturelle.","Mandroso tsikelikely : fitantarana mikoriana, fiakaran'ny hery voajanahary."]];
+  if(s===10||s===11)return[["Seconde descendante","Seconde midina"],["Descente par degré : détente, glissement, parfois lamentation.","Fidinana isan-dingana : fialan-tsasatra, fitsoriahana, indraindray fitomaniana."]];
+  if(s===3||s===4)return[["Tierce ascendante","Tierce miakatra"],["Deux notes communes : transition veloutée, presque imperceptible, changement d'éclairage.","Naoty roa iombonana : tetezana malama saika tsy re, fiovan'ny jiro."]];
+  if(s===8||s===9)return[["Tierce descendante","Tierce midina"],["Glissement doux vers une couleur voisine : intimité, enchaînement cinématographique.","Fitsoriahana malefaka mankany amin'ny loko mifanila : fifankahalalana akaiky, toy ny sinema."]];
+  return[["Triton","Triton"],["Saut maximal d'étrangeté : rupture, choc, téléportation harmonique.","Dingana hafahafa indrindra : fahatapahana, dona, famindrana toerana ara-peo tampoka."]];
+}
+function invTxt(inv,q){
+  if(inv===0)return[["Basse fondamentale","Basy fototra"],["stable et affirmé : l'accord parle d'une voix pleine.","mafy orina sy hentitra : miteny amin'ny feo feno ny akôro."]];
+  if(inv===1)return[["1er renversement (tierce à la basse)","Famadihana 1 (tierce amin'ny basy)"],["plus léger et fluide : la basse « chante », idéale pour relier deux accords en douceur.","maivana sy mikoriana kokoa : « mihira » ny basy, tsara hampifandraisana akôro roa moramora."]];
+  if(inv===2)return[["2e renversement (quinte à la basse)","Famadihana 2 (quinte amin'ny basy)"],["suspendu et instable : sensation d'attente, souvent utilisé juste avant une cadence.","mihantona sady tsy marin-toerana : tsapa ny fiandrasana, matetika ampiasaina alohan'ny cadence."]];
+  return[["Pédale de tonique","Pédale tonique"],["hypnotique et ancré : tout bouge au-dessus d'un sol immobile — tension contenue, atmosphère.","mampilentika sady mifototra : mihetsika daholo ny ambony fa tsy mihetsika ny fototra — fanerena voatana, rivotra manokana."]];
+}
+function chordValTen(mode,di,inv,q){
+  let val=q==="M"?3:q==="m"?-2:-4;
+  let ten=({T:2,S:5,D:8})[ (mode==="M"?MAJ:MIN).fn[di] ]||5;
+  if(q==="d")ten+=2;
+  if(mode==="M"&&di===5)val-=1;
+  if(mode==="m"&&di===2)val+=2;
+  if(mode==="m"&&di===5)val+=2;
+  ten+=inv===1?0.5:inv===2?1.5:inv===3?-0.5:0;
+  return[Math.max(-5,Math.min(5,val)),Math.max(0,Math.min(10,ten))];
+}
+/* Suggestions "et ensuite" — [degré, [titre fr,mg], [desc fr,mg]] */
+const NEXT_MAJ={
+ 0:[[4,["Poser la question","Mametraka fanontaniana"],["Créer l'attente avant de revenir","Mamorona fiandrasana alohan'ny hiverina"]],[3,["Prendre le large","Mivoaka amin'ny habakabaka"],["Ouvrir l'espace, lancer un hymne","Manokatra ny habaka, manainga hira"]],[5,["Confier un secret","Mamboraka tsiambaratelo"],["Basculer dans la nostalgie douce","Mivadika ho embona malefaka"]],[1,["Avancer avec élégance","Mandroso amin-kakanto"],["Mettre la phrase en mouvement","Mampihetsika ny fehezanteny"]],[2,["Flotter","Mitsingevana"],["Suspendre le temps, rêver","Mampiato ny fotoana, manonofy"]],[6,["Créer le vertige","Mamorona fanina"],["Tension maximale avant résolution","Fanerena fara-tampony alohan'ny famahana"]]],
+ 1:[[4,["Résoudre la préparation","Mamaha ny fanomanana"],["Le ii-V classique : logique parfaite","Ny ii-V klasika : lojika tonga lafatra"]],[6,["Doubler la tension","Manampatra ny fanerena"],["Escalade dramatique","Fiakarana mampihetsi-po"]],[0,["Rentrer doucement","Mody moramora"],["Détente inattendue","Fialan-tsasatra tsy nampoizina"]],[3,["Élargir","Manitatra"],["Prolonger le mouvement","Manalava ny fihetsika"]],[2,["Descendre en soi","Midina ao anaty"],["Chaîne introspective","Rojo fisaintsainana"]],[5,["Voiler","Manarona"],["Couleur mélancolique","Loko be embona"]]],
+ 2:[[5,["Descendre dans les pensées","Midina ao anaty eritreritra"],["Introspection en chaîne","Fisaintsainana mitohy"]],[3,["Rallumer la lumière","Mamelona ny jiro indray"],["Sortie de rêverie","Fivoahana amin'ny nofy"]],[0,["Rentrer par surprise","Mody tampoka"],["Retour flottant","Fiverenana mitsingevana"]],[4,["Tendre vers l'appel","Mankany amin'ny antso"],["Monter la tension","Mampiakatra ny fanerena"]],[1,["Glisser","Mitsoriaka"],["Mouvement souple","Fihetsika malama"]],[6,["Frissonner","Mangovitra"],["Instabilité poétique","Tsy fandriam-po kanto"]]],
+ 3:[[4,["Décoller","Miainga"],["La montée de refrain par excellence","Ny fiakaran'ny refrain voalohany indrindra"]],[0,["Bénir (plagale)","Mitsodrano (plagale)"],["Conclusion douce et solennelle","Famaranana malefaka sy masina"]],[5,["Serrer le cœur","Manindrona ny fo"],["Vers l'ombre tendre","Mankany amin'ny aloka malefaka"]],[1,["Raffiner","Manakanto"],["Substitution élégante de IV","Fanoloana kanto ny IV"]],[2,["Suspendre","Mampihantona"],["Couleur flottante","Loko mitsingevana"]],[6,["Aiguiser","Mandranitra"],["Tension avant cadence","Fanerena alohan'ny cadence"]]],
+ 4:[[0,["Résoudre (parfaite)","Mamaha (parfaite)"],["Le soulagement maximal","Ny fanamaivanana lehibe indrindra"]],[5,["Tromper l'attente (rompue)","Mamitaka ny fiandrasana (rompue)"],["Surprise poétique qui relance","Fahagagana kanto mamelona indray"]],[3,["Refuser de conclure","Mandà tsy hamarana"],["Détente rétro (V→IV rock)","Fialan-tsasatra retro (V→IV rock)"]],[2,["Esquiver","Misoroka"],["Résolution fantôme","Famahana matoatoa"]],[1,["Repartir","Miainga indray"],["Boucler vers une nouvelle phrase","Mamerina fehezanteny vaovao"]],[6,["Empiler","Mampifanongoa"],["Tension sur tension","Fanerena ambony fanerena"]]],
+ 5:[[3,["Consoler","Mampionona"],["L'ombre trouve une épaule","Mahita soroka ny aloka"]],[1,["Mettre en marche","Mampandeha"],["Nostalgie qui avance","Embona mandroso"]],[4,["Dramatiser","Mampitombo ny drama"],["Le mineur appelle la tension","Miantso fanerena ny minera"]],[0,["Réconcilier","Mampihavana"],["Retour au foyer lumineux","Fiverenana amin'ny fonenana mazava"]],[2,["Approfondir","Mandalina"],["Descendre encore","Midina lalindalina kokoa"]],[6,["Fragiliser","Mampihozongozona"],["Vertige émotionnel","Fanina ara-pihetseham-po"]]],
+ 6:[[0,["Délivrer","Manafaka"],["LA résolution de la sensible","NY famahana ny sensible"]],[2,["Esquiver","Misoroka"],["Fausse sortie suspendue","Fivoahana sandoka mihantona"]],[4,["Renforcer","Manamafy"],["Fusion avec la dominante","Fitambarana amin'ny dominante"]],[5,["Décevoir","Mandiso fanantenana"],["Résolution trompeuse","Famahana mamitaka"]],[3,["Étonner","Mahagaga"],["Sortie inattendue","Fivoahana tsy nampoizina"]],[1,["Relancer","Mamelona indray"],["Nouveau cycle de tension","Tsingerina fanerena vaovao"]]]};
+const NEXT_MIN={
+ 0:[[4,["Appeler le drame","Miantso ny drama"],["Vers la tension (V harmonique = classique)","Mankany amin'ny fanerena (V armonika = klasika)"]],[5,["Chercher du réconfort","Mitady fampiononana"],["La main tendue de ♭VI","Ny tanan'ny ♭VI atolotra"]],[6,["Partir en épopée","Miainga amin'ny epika"],["L'élan modal de ♭VII","Ny herim-pon'ny ♭VII"]],[3,["Se lamenter","Mitomany"],["Le poids de iv","Ny vesatry ny iv"]],[2,["Apercevoir la lumière","Mahatazana hazavana"],["Le relatif majeur","Ny majeur havana"]],[1,["Trembler","Mangovitra"],["Fragilité de ii°","Fahamarefoan'ny ii°"]]],
+ 1:[[4,["Précipiter","Manafaingana"],["ii°-V : le piège classique","ii°-V : ny fandrika klasika"]],[0,["Retomber","Mianjera indray"],["Retour lourd au foyer","Fiverenana mavesatra"]],[5,["Souffler","Maka aina"],["Détente consolatrice","Fialan-tsasatra mampionona"]],[6,["S'échapper","Mandositra"],["Fuite modale","Fandosirana modal"]],[2,["Espérer","Manantena"],["Vers la lumière relative","Mankany amin'ny hazavana havana"]],[3,["S'enfoncer","Milentika"],["Lamentation","Fitomaniana"]]],
+ 2:[[6,["S'envoler (épique)","Manidina (epika)"],["III-VII : la caméra s'élève","III-VII : miakatra ny fakan-tsary"]],[5,["Poser","Mametraka"],["Vers le refuge majeur","Mankany amin'ny fialofana majeur"]],[0,["Retomber dans l'ombre","Miverina ao anaty aloka"],["La lumière s'éteint","Maty ny jiro"]],[3,["Attrister","Mampalahelo"],["Contraste poignant","Fifanoherana manindrona"]],[4,["Tendre","Manenjana"],["Préparer le drame","Manomana ny drama"]],[1,["Fissurer","Mitriatra"],["Inquiétude","Tebiteby"]]],
+ 3:[[4,["Serrer l'étau","Manery mafy"],["iv-V : cadence dramatique","iv-V : cadence mampihetsi-po"]],[0,["Déposer la plainte (plagale)","Mametraka ny fitarainana"],["Deuil apaisé","Fisaonana nionona"]],[5,["Consoler","Mampionona"],["Espoir voilé","Fanantenana misarona"]],[6,["Relever la tête","Manandratra ny loha"],["Élan malgré tout","Herim-po na dia izany aza"]],[2,["Se souvenir","Mahatsiaro"],["La lumière d'avant","Ny hazavana taloha"]],[1,["Vaciller","Mivembena"],["Sol instable","Tany tsy marin-toerana"]]],
+ 4:[[0,["Sceller le destin","Manamafy ny anjara"],["Cadence parfaite mineure","Cadence parfaite minera"]],[5,["Suspendre le verdict","Mampihantona ny didy"],["Rompue sombre","Rompue maizina"]],[3,["Retomber","Mianjera"],["Relâche vers la plainte","Fialana mankany amin'ny fitarainana"]],[2,["Éclaircir","Manazava"],["Sortie vers III","Fivoahana mankany amin'ny III"]],[6,["Dévier","Mivily"],["Échappée modale","Fandosirana modal"]],[1,["Aggraver","Manamafy"],["Tension sur fragilité","Fanerena ambony fahamarefoana"]]],
+ 5:[[4,["Refermer le piège","Manidy ny fandrika"],["♭VI-V : demi-ton fatal","♭VI-V : antsasa-tôna mahafaty"]],[6,["Marcher","Mandeha"],["Vers l'épopée","Mankany amin'ny epika"]],[0,["Revenir à la nuit","Miverina amin'ny alina"],["La bougie s'éteint","Maty ny labozia"]],[3,["Compatir","Miara-ory"],["Douceur triste partagée","Alahelo malefaka iarahana"]],[2,["Illuminer","Manazava"],["Passage lumineux","Fandalovana mamirapiratra"]],[1,["Inquiéter","Mampitebiteby"],["Ombre qui tremble","Aloka mangovitra"]]],
+ 6:[[0,["Boucler l'épopée","Mamarana ny epika"],["Retour de héros au foyer","Fiverenan'ny mahery fo an-trano"]],[2,["Amplifier","Manalehibe"],["VII-III : souffle épique","VII-III : fofonaina epika"]],[5,["Redescendre (andalouse)","Midina indray (andaloziana)"],["Marche du destin","Ny dian'ny anjara"]],[4,["Dramatiser","Mampitombo ny drama"],["Vers la vraie tension","Mankany amin'ny tena fanerena"]],[3,["Peser","Mavesatra"],["Retour de la plainte","Fiverenan'ny fitarainana"]],[1,["Troubler","Manakorontana"],["Instabilité","Tsy fandriam-po"]]]};
+/* ================= BIBLIOTHÈQUE DE PROGRESSIONS ================= */
+const TAG_MG={"Espoir":"Fanantenana","Nostalgie":"Hanina","Mélancolie":"Embona","Joie":"Hafaliana","Énergie":"Hery","Romantique":"Fitiavana","Élégance":"Hakanto","Apaisement":"Fitoniana","Drame":"Drama","Passion":"Firehetam-po","Épique":"Epika","Détermination":"Fahavononana","Tristesse":"Alahelo","Recueillement":"Fivavahana","Noblesse":"Voninahitra","Tendresse":"Halemem-po","Doux-amer":"Mamy-mangidy","Adieu":"Veloma","Envolée":"Fiakarana","Émotion":"Fihetseham-po","Menace":"Fandrahonana","Mystère":"Mistery","Liberté":"Fahafahana","Courage":"Herim-po","Résilience":"Faharetana","Swagger":"Rehareha","Mouvement":"Fihetsika","Rêverie":"Nofinofy","Spleen":"Embona lalina","Hypnose":"Fahalentehana","Grandeur":"Halehibe","Sacré":"Masina","Chaleur":"Hafanana","Danse":"Dihy","Pluie":"Orana","Victoire":"Fandresena","Surprise":"Tampoka","Suspens":"Fihantonana"};
+function tagL(x){return LANG==="mg"?(TAG_MG[x]||x):x;}
+const PROGS=[
+ {id:"axis",mode:"M",name:["L'Axe pop (I–V–vi–IV)","Ny Axe pop (I–V–vi–IV)"],tags:["Espoir","Nostalgie"],pro:false,
+  ch:[{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V"},{r:9,q:"m",l:"vi"},{r:5,q:"M",l:"IV"}],
+  d:["La progression la plus utilisée de la pop mondiale. Lumière (I–V), passage par l'ombre confidente (vi), puis résolution généreuse (IV) : un sourire qui devient pensif avant de se rallumer. Nostalgie + espoir en boucle infinie.","Ny firindrana be mpampiasa indrindra amin'ny pop eran-tany. Hazavana (I–V), fandalovana amin'ny aloka mamboraka (vi), dia famahana malala-tanana (IV) : tsiky lasa mieritreritra vetivety dia mirehitra indray. Hanina + fanantenana ao anaty tsingerina tsy misy farany."],
+  ex:"Let It Be, Don't Stop Believin', No Woman No Cry"},
+ {id:"axmin",mode:"M",name:["L'Axe mineur (vi–IV–I–V)","Axe minera (vi–IV–I–V)"],tags:["Mélancolie","Espoir"],pro:false,
+  ch:[{r:9,q:"m",l:"vi"},{r:5,q:"M",l:"IV"},{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V"}],
+  d:["Les mêmes accords en commençant par l'ombre : l'impact émotionnel est immédiat. Confession d'abord, consolation ensuite — parfait pour les couplets sincères et les refrains qui « soulèvent ».","Ireo akôro ireo ihany fa miainga amin'ny aloka : tonga dia mahatohina. Fiaiken-keloka aloha, fampiononana avy eo — tsara ho an'ny couplet marina sy refrain manainga."],
+  ex:"Numb, Africa, Zombie"},
+ {id:"folk",mode:"M",name:["Trois accords du bonheur (I–IV–V)","Akôro telon'ny hasambarana (I–IV–V)"],tags:["Joie","Énergie"],pro:false,
+  ch:[{r:0,q:"M",l:"I"},{r:5,q:"M",l:"IV"},{r:7,q:"M",l:"V"},{r:0,q:"M",l:"I"}],
+  d:["Trois majeurs, zéro ombre : joie directe, feu de camp, danse. Le cycle tension→résolution le plus simple et le plus universel — la fondation du folk, du rock'n'roll et du séga/salegy.","Majeur telo, tsy misy aloka : hafaliana mivantana, afo an-tsaha, dihy. Ny tsingerina fanerena→famahana tsotra sy manerantany indrindra — fototry ny folk, ny rock'n'roll ary ny salegy."],
+  ex:"La Bamba, Twist and Shout"},
+ {id:"doowop",mode:"M",name:["Doo-wop (I–vi–IV–V)","Doo-wop (I–vi–IV–V)"],tags:["Romantique","Nostalgie"],pro:false,
+  ch:[{r:0,q:"M",l:"I"},{r:9,q:"m",l:"vi"},{r:5,q:"M",l:"IV"},{r:7,q:"M",l:"V"}],
+  d:["La progression des slows des années 50 : une pointe de tendresse mineure (vi) entre deux lumières. Romantisme rétro, premier amour, bal de promo sous les guirlandes.","Firindran'ny slow tamin'ny taona 50 : halemem-po minera kely (vi) anelanelan'ny hazavana roa. Fitiavana taloha, fitia voalohany, lanonana ambany jiro."],
+  ex:"Stand By Me, Unchained Melody, Earth Angel"},
+ {id:"jazz251",mode:"M",name:["ii–V–I (le cœur du jazz)","ii–V–I (fon'ny jazz)"],tags:["Élégance","Apaisement"],pro:false,
+  ch:[{r:2,q:"m",l:"ii"},{r:7,q:"M",l:"V"},{r:0,q:"M",l:"I"}],
+  d:["Deux quintes descendantes parfaites : préparation → tension → repos. L'oreille glisse comme sur du velours. Sophistication, chaleur urbaine, résolution soyeuse — l'ADN du jazz et de la soul.","Quinte midina roa mifanesy : fanomanana → fanerena → fitsaharana. Mitsoriaka toy ny eo ambony lamba malama ny sofina. Fahaiza-manao, hafanana an-tanàna, famahana malefaka — ny ADN'ny jazz sy ny soul."],
+  ex:"Autumn Leaves, Fly Me to the Moon"},
+ {id:"andal",mode:"m",name:["Cadence andalouse (i–VII–VI–V)","Cadence andaloziana (i–VII–VI–V)"],tags:["Drame","Passion"],pro:false,
+  ch:[{r:0,q:"m",l:"i"},{r:10,q:"M",l:"VII"},{r:8,q:"M",l:"VI"},{r:7,q:"M",l:"V"}],
+  d:["Une basse qui descend marche après marche vers une dominante brûlante : fatalité, passion flamenca, destin inexorable. Le V majeur final « demande » une résolution qui ne vient jamais — boucle hypnotique de tension.","Basy midina isan-dingana mankany amin'ny dominante mirehitra : anjara, firehetam-po flamenco, lalana tsy azo ialana. Ny V majeur farany dia « mangataka » famahana tsy tonga mihitsy — tsingerina fanerena mampilentika."],
+  ex:"Hit the Road Jack, Sultans of Swing, flamenco"},
+ {id:"epic",mode:"m",name:["Épique moderne (i–VI–III–VII)","Epika maoderina (i–VI–III–VII)"],tags:["Épique","Détermination"],pro:false,
+  ch:[{r:0,q:"m",l:"i"},{r:8,q:"M",l:"VI"},{r:3,q:"M",l:"III"},{r:10,q:"M",l:"VII"}],
+  d:["Un mineur suivi de trois majeurs ascendants : la pénombre se soulève en vagues héroïques. Bande-annonce, jeu vidéo, hymne de stade — grandeur, courage, horizon qui s'élargit.","Minera iray arahin'ny majeur telo miakatra : misondrotra toy ny onja mahery fo ny aizina. Bande-annonce, lalao video, hiran'ny kianja — halehibe, herim-po, faravodilanitra mivelatra."],
+  ex:"Trailers, EDM épique, hymnes gaming"},
+ {id:"sadm",mode:"m",name:["Tristesse pure (i–iv–v–i)","Alahelo madio (i–iv–v–i)"],tags:["Tristesse","Recueillement"],pro:false,
+  ch:[{r:0,q:"m",l:"i"},{r:5,q:"m",l:"iv"},{r:7,q:"m",l:"v"},{r:0,q:"m",l:"i"}],
+  d:["Tout en mineur, sans sensible : aucune lumière ne s'allume. La plainte (iv) puis la tension voilée (v) retombent dans la nuit du foyer. Deuil, spleen, pluie sur la vitre.","Minera daholo, tsy misy sensible : tsy misy jiro mirehitra. Ny fitarainana (iv) sy ny fanerena misarona (v) dia miverina ao anatin'ny alin'ny fonenana. Fisaonana, embona lalina, orana amin'ny fitaratra."],
+  ex:"Blues mineur, ballades sombres"},
+ {id:"pach",mode:"M",name:["Canon de Pachelbel (I–V–vi–iii–IV–I–IV–V)","Canon Pachelbel (I–V–vi–iii–IV–I–IV–V)"],tags:["Noblesse","Nostalgie"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V"},{r:9,q:"m",l:"vi"},{r:4,q:"m",l:"iii"},{r:5,q:"M",l:"IV"},{r:0,q:"M",l:"I"},{r:5,q:"M",l:"IV"},{r:7,q:"M",l:"V"}],
+  d:["La grande roue harmonique : alternance parfaite de lumière et d'ombre portée par une basse en quintes/tierces descendantes. Noblesse intemporelle, cérémonie, larmes de mariage garanties.","Ny kodiarana harmonika lehibe : mifandimby tsara ny hazavana sy ny aloka entin'ny basy midina. Voninahitra tsy lany andro, lanonana, ranomasom-bariazy azo antoka."],
+  ex:"Canon en Ré, Memories, des centaines de hits"},
+ {id:"lament",mode:"M",name:["Basse descendante « lamento » (I–V/3–vi–vi/♭7–IV–I/3–ii–V)","Basy midina « lamento » (I–V/3–vi–vi/♭7–IV–I/3–ii–V)"],tags:["Tendresse","Mélancolie"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V",b:11},{r:9,q:"m",l:"vi"},{r:9,q:"m",l:"vi",b:7},{r:5,q:"M",l:"IV"},{r:0,q:"M",l:"I",b:4},{r:2,q:"m",l:"ii"},{r:7,q:"M",l:"V"}],
+  d:["La basse descend degré par degré (do–si–la–sol–fa–mi–ré) grâce aux renversements : une caresse qui glisse. C'est LE secret des ballades bouleversantes — la ligne de basse pleure pendant que les accords consolent.","Midina isan-dingana ny basy (do–si–la–sol–fa–mi–ré) noho ny famadihana : safosafo mitsoriaka. IO no tsiambaratelon'ny ballade mampitomany — mitomany ny basy raha mampionona ny akôro."],
+  ex:"Piano Man, A Whiter Shade of Pale"},
+ {id:"bittersweet",mode:"M",name:["Bascule douce-amère (I–iii–IV–iv)","Fivadihana mamy-mangidy (I–iii–IV–iv)"],tags:["Doux-amer","Adieu"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:4,q:"m",l:"iii"},{r:5,q:"M",l:"IV"},{r:5,q:"m",l:"iv"}],
+  d:["Le IV majeur qui fond en iv mineur : la « larme hollywoodienne ». Un bonheur qu'on regarde s'éloigner — adieux, fins de film, souvenirs qu'on serre contre soi.","Ny IV majeur mitsonika ho iv minera : ilay « ranomason'i Hollywood ». Hasambarana jerena mihalavitra — veloma, faran'ny sarimihetsika, fahatsiarovana fihinina mafy."],
+  ex:"Creep, Blackbird, fins de films"},
+ {id:"royal",mode:"M",name:["Royal Road / anime (IV–V–iii–vi)","Royal Road / anime (IV–V–iii–vi)"],tags:["Envolée","Émotion"],pro:true,
+  ch:[{r:5,q:"M",l:"IV"},{r:7,q:"M",l:"V"},{r:4,q:"m",l:"iii"},{r:9,q:"m",l:"vi"}],
+  d:["La progression reine de la J-pop et des animes : elle décolle (IV–V) puis retombe en spirale intérieure (iii–vi) sans jamais toucher le foyer. Émotion perpétuellement suspendue, envolée qui serre la poitrine.","Firindrana mpanjakan'ny J-pop sy ny anime : miainga (IV–V) dia milatsaka anaty (iii–vi) nefa tsy mikasika ny fonenana mihitsy. Fihetseham-po mihantona lalandava, fiakarana manindrona ny tratra."],
+  ex:"J-pop, génériques d'anime"},
+ {id:"phryg",mode:"m",name:["Oscillation phrygienne (i–♭II)","Fivezivezena phrygien (i–♭II)"],tags:["Menace","Mystère"],pro:true,
+  ch:[{r:0,q:"m",l:"i"},{r:1,q:"M",l:"♭II"},{r:0,q:"m",l:"i"},{r:1,q:"M",l:"♭II"}],
+  d:["Un demi-ton au-dessus du foyer : l'ombre se penche sur vous. Tension orientale/espagnole, danger élégant, films de suspense — l'oreille retient son souffle.","Antsasa-tôna ambonin'ny fonenana : miondrika aminao ny aloka. Fanerena tatsinanana/espaniola, loza kanto, sarimihetsika mampitahotra — mihazona ny fofonainy ny sofina."],
+  ex:"Musiques de thriller, metal, flamenco sombre"},
+ {id:"mixo",mode:"M",name:["Rock stadium (I–♭VII–IV–I)","Rock kianja (I–♭VII–IV–I)"],tags:["Liberté","Énergie"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:10,q:"M",l:"♭VII"},{r:5,q:"M",l:"IV"},{r:0,q:"M",l:"I"}],
+  d:["L'emprunt ♭VII casse la politesse classique : sensation de route ouverte, de moteur, de foule qui saute. Liberté rebelle et solaire.","Ny findramana ♭VII mamaky ny fahalalam-pomba klasika : tsapa ny lalana misokatra, ny motera, ny vahoaka mitsambikina. Fahafahana mikomy sy mamirapiratra."],
+  ex:"Sweet Child O' Mine, Sympathy for the Devil, Hey Jude (coda)"},
+ {id:"hero",mode:"m",name:["Héroïque sombre (i–VI–VII)","Mahery fo maizina (i–VI–VII)"],tags:["Épique","Courage"],pro:true,
+  ch:[{r:0,q:"m",l:"i"},{r:8,q:"M",l:"VI"},{r:10,q:"M",l:"VII"},{r:0,q:"m",l:"i"}],
+  d:["Le héros se relève : deux majeurs ascendants soulèvent le foyer mineur puis y retombent, plus fort. Détermination, marche au combat, espoir dans la tempête.","Mitsangana ny mahery fo : majeur roa miakatra manainga ny fonenana minera dia miverina ao, mahery kokoa. Fahavononana, dia ho amin'ny ady, fanantenana ao anaty tafio-drivotra."],
+  ex:"Rock épique, BO de jeux"},
+ {id:"blues",mode:"M",name:["Blues 12 mesures","Blues 12 fatra"],tags:["Résilience","Swagger"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:0,q:"M",l:"I"},{r:5,q:"M",l:"IV"},{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V"},{r:5,q:"M",l:"IV"},{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V"}],
+  d:["La forme qui transforme la douleur en fierté : on raconte (I), on insiste (IV), on interpelle (V), on assume (I). Résilience, humour, dignité — la tristesse qui marche la tête haute. (Version condensée 8 temps.)","Ny endrika manova ny fanaintainana ho rehareha : mitantara (I), manantitrantitra (IV), miantso (V), miaiky (I). Faharetana, hatsikana, fahamendrehana — alahelo mandeha miandrandra. (Kinova nafohezina 8 fatra.)"],
+  ex:"Tout le blues, le rock'n'roll, le RnB"},
+ {id:"anatole",mode:"M",name:["Anatole jazz (I–vi–ii–V)","Anatole jazz (I–vi–ii–V)"],tags:["Élégance","Mouvement"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:9,q:"m",l:"vi"},{r:2,q:"m",l:"ii"},{r:7,q:"M",l:"V"}],
+  d:["La roue qui ne s'arrête jamais : chaque accord appelle le suivant par quinte. Mouvement perpétuel chic, conversation fluide — le tapis roulant des standards et du gospel.","Kodiarana tsy mijanona mihitsy : samy miantso ny manaraka amin'ny quinte ny akôro tsirairay. Fihetsika mitohy kanto, resaka mikoriana — lalan'ny standards sy ny gospel."],
+  ex:"I Got Rhythm, gospel, néo-soul"},
+ {id:"lofi",mode:"M",name:["Rêverie lo-fi (Imaj7–IVmaj7)","Nofinofy lo-fi (Imaj7–IVmaj7)"],tags:["Rêverie","Apaisement"],pro:true,
+  ch:[{r:0,q:"M",l:"Imaj7"},{r:5,q:"M",l:"IVmaj7"},{r:0,q:"M",l:"Imaj7"},{r:5,q:"M",l:"IVmaj7"}],
+  d:["Deux accords qui flottent sans conclure : le temps ralentit, la pluie tombe doucement, on étudie à la fenêtre. Nostalgie paisible, cocon, présent suspendu. (Jouez les 7e majeures !)","Akôro roa mitsingevana tsy mamarana : miadana ny fotoana, milatsaka moramora ny orana, mianatra eo am-baravarankely. Hanina milamina, akany mafana, fotoana mihantona. (Ampio ny 7e majeur !)"],
+  ex:"Lo-fi hip-hop, néo-soul, bossa"},
+ {id:"circlem",mode:"m",name:["Cercle mineur (i–v–iv–i)","Faribolana minera (i–v–iv–i)"],tags:["Spleen","Hypnose"],pro:true,
+  ch:[{r:0,q:"m",l:"i"},{r:7,q:"m",l:"v"},{r:5,q:"m",l:"iv"},{r:0,q:"m",l:"i"}],
+  d:["Trois mineurs qui tournent en rond : aucune sortie, aucune lumière — et c'est précisément ce qui hypnotise. Spleen élégant, brume, introspection sans fin.","Minera telo mihodinkodina : tsy misy fivoahana, tsy misy hazavana — ary izay indrindra no mampilentika. Embona kanto, zavona, fisaintsainana tsy misy farany."],
+  ex:"Trip-hop, ballades brumeuses"},
+ {id:"hymn",mode:"M",name:["Hymne moderne (IV–I–V–vi)","Hira maoderina (IV–I–V–vi)"],tags:["Espoir","Grandeur"],pro:true,
+  ch:[{r:5,q:"M",l:"IV"},{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V"},{r:9,q:"m",l:"vi"}],
+  d:["Commencer par l'ouverture (IV) donne une sensation d'élan immédiat ; finir sur vi laisse une traîne d'émotion. Grandeur accessible, refrain de stade au cœur tendre.","Ny fanombohana amin'ny fisokafana (IV) dia miteraka firohotana avy hatrany ; ny famaranana amin'ny vi dia mamela dian'ny fihetseham-po. Halehibe azon'ny rehetra, refrain'ny kianja manana fo malefaka."],
+  ex:"Pop-rock de stade, worship"},
+ {id:"nost",mode:"M",name:["Nostalgie élégante (vi–ii–V–I)","Hanina kanto (vi–ii–V–I)"],tags:["Nostalgie","Élégance"],pro:true,
+  ch:[{r:9,q:"m",l:"vi"},{r:2,q:"m",l:"ii"},{r:7,q:"M",l:"V"},{r:0,q:"M",l:"I"}],
+  d:["Quatre quintes descendantes depuis l'ombre jusqu'au foyer : le chemin du souvenir vers la paix. Chaque accord tombe dans le suivant comme des dominos de velours.","Quinte midina efatra avy amin'ny aloka ka hatrany amin'ny fonenana : ny lalan'ny fahatsiarovana mankany amin'ny fiadanana. Samy milatsaka ao amin'ny manaraka toy ny domino malama ny akôro."],
+  ex:"Standards, chansons françaises"},
+ {id:"gospel",mode:"M",name:["Gospel amen étendu (I–V/3–vi–I/5–IV–I/3–ii–V–I)","Gospel amena mivelatra (I–V/3–vi–I/5–IV–I/3–ii–V–I)"],tags:["Sacré","Chaleur"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V",b:11},{r:9,q:"m",l:"vi"},{r:0,q:"M",l:"I",b:7},{r:5,q:"M",l:"IV"},{r:0,q:"M",l:"I",b:4},{r:2,q:"m",l:"ii"},{r:7,q:"M",l:"V"},{r:0,q:"M",l:"I"}],
+  d:["La marche gospel : la basse monte puis redescend pendant que les renversements lient tout. Chaleur d'assemblée, ferveur, étreinte collective — chaque « amen » est préparé avec amour.","Ny dian'ny gospel : miakatra dia midina ny basy raha mampifandray ny zava-drehetra ny famadihana. Hafanan'ny fiangonana, zotom-po, famihinana iombonana — samy omanina amim-pitiavana ny « amena » tsirairay."],
+  ex:"Gospel, soul, RnB à l'église"},
+ {id:"salegy",mode:"M",name:["Tropicale salegy (I–IV–I–V)","Salegy tropikaly (I–IV–I–V)"],tags:["Joie","Danse"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:5,q:"M",l:"IV"},{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V"}],
+  d:["Le balancier solaire des musiques de l'océan Indien 🇲🇬 : aller-retour I–IV qui fait danser, relance V qui remet la machine en route. Joie physique, soleil, communauté. Jouez-la rapide en 6/8 !","Ny savily masoandron'ny mozikan'ny Ranomasimbe Indianina 🇲🇬 : mandroso-miverina I–IV mampandihy, ary ny V mamelona ny milina indray. Hafaliana ara-batana, masoandro, fiaraha-monina. Alefaso haingana amin'ny 6/8 !"],
+  ex:"Salegy, séga, soukous"},
+ {id:"clocks",mode:"M",name:["Brume moderne (I–v–ii)","Zavona maoderina (I–v–ii)"],tags:["Mélancolie","Pluie"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:7,q:"m",l:"v"},{r:2,q:"m",l:"ii"}],
+  d:["Le v mineur emprunté trouble la lumière du I : ni triste ni joyeux — brumeux. Mélancolie contemporaine, gouttes sur le pare-brise, beauté floue.","Ny v minera nindramina dia manazavona ny hazavan'ny I : tsy malahelo, tsy faly — manjavozavo. Embona ankehitriny, ranon'orana amin'ny fitaratra, hatsarana manjavona."],
+  ex:"Clocks (Coldplay), pop alternative"},
+ {id:"andvar",mode:"m",name:["Vague andalouse (i–VII–VI–VII)","Onja andaloziana (i–VII–VI–VII)"],tags:["Hypnose","Passion"],pro:true,
+  ch:[{r:0,q:"m",l:"i"},{r:10,q:"M",l:"VII"},{r:8,q:"M",l:"VI"},{r:10,q:"M",l:"VII"}],
+  d:["La descente andalouse qui remonte avant de retomber : une vague qui va et vient sans jamais se briser. Transe douce, passion contenue, danse lente.","Ny fidinana andaloziana miakatra aloha vao milatsaka : onja mandroso-miverina tsy vaky mihitsy. Fahalentehana malefaka, firehetam-po voatana, dihy miadana."],
+  ex:"Pop latine, reggaeton mélancolique"},
+ {id:"mario",mode:"M",name:["Cadence triomphale (♭VI–♭VII–I)","Cadence fandresena (♭VI–♭VII–I)"],tags:["Victoire","Surprise"],pro:true,
+  ch:[{r:8,q:"M",l:"♭VI"},{r:10,q:"M",l:"♭VII"},{r:0,q:"M",l:"I"}],
+  d:["Deux marches empruntées qui escaladent vers le foyer : l'arrivée du vainqueur. Niveau terminé, générique de fin, poing levé — surprise et triomphe en trois accords.","Dingana roa nindramina miakatra mankany amin'ny fonenana : fahatongavan'ny mpandresy. Vita ny ambaratonga, générique farany, totohondry miakatra — tampoka sy fandresena amin'ny akôro telo."],
+  ex:"Jeux vidéo (fin de niveau), rock épique"},
+ {id:"eternel",mode:"m",name:["Boucle épique lente (i–III–VII–VI)","Tsingerina epika miadana (i–III–VII–VI)"],tags:["Épique","Mélancolie"],pro:true,
+  ch:[{r:0,q:"m",l:"i"},{r:3,q:"M",l:"III"},{r:10,q:"M",l:"VII"},{r:8,q:"M",l:"VI"}],
+  d:["L'ombre, puis trois paliers de lumière descendante : grandeur mélancolique, générique de série, paysage immense traversé seul. La beauté triste en très grand format.","Ny aloka, dia ambaratonga hazavana telo midina : halehibe feno embona, générique-n'ny série, tany midadasika diavina irery. Ny hatsarana malahelo amin'ny endriny lehibe indrindra."],
+  ex:"BO de séries, EDM mélancolique"},
+ {id:"suspend",mode:"M",name:["Attente infinie (I–V/7–vi–V)","Fiandrasana tsy misy farany (I–V/7–vi–V)"],tags:["Suspens","Tendresse"],pro:true,
+  ch:[{r:0,q:"M",l:"I"},{r:7,q:"M",l:"V",b:11},{r:9,q:"m",l:"vi"},{r:7,q:"M",l:"V"}],
+  d:["La basse glisse d'un demi-ton (tonique→sensible) avant de tomber sur vi : micro-chute émotionnelle, puis la dominante laisse tout en suspens. Attente amoureuse, phrase jamais terminée.","Mitsoriaka antsasa-tôna ny basy (tonique→sensible) alohan'ny hilatsaka amin'ny vi : fianjerana kely mampihetsi-po, dia avelan'ny dominante hihantona ny zava-drehetra. Fiandrasana am-pitiavana, fehezanteny tsy vita mihitsy."],
+  ex:"Ballades pop, bandes originales"}
+];
+/* ================= INTERVALLES — [fr,mg] ================= */
+const INTERVALS=[
+ {s:0,n:["Unisson","Unisson"],c:1,emo:["Unité, évidence — deux voix qui ne font qu'une.","Firaisana, mazava ho azy — feo roa lasa iray."],ex:"Chœurs à l'unisson"},
+ {s:1,n:["Seconde mineure","Seconde minera"],c:3,emo:["Tension maximale, menace rampante, cri retenu. Le plus petit pas, le plus grand malaise — présent aussi dans les pleurs de bébé.","Fanerena fara-tampony, fandrahonana mitsaitsaika, hiaka voatana. Ny dingana kely indrindra, ny tsy fahazoana aina lehibe indrindra — hita ao amin'ny tomanin-jaza koa."],ex:"Les Dents de la mer (Jaws)"},
+ {s:2,n:["Seconde majeure","Seconde majeur"],c:2,emo:["Joie simple, marche en avant, récit qui avance pas à pas.","Hafaliana tsotra, dia mandroso, tantara mandeha tsikelikely."],ex:"Joyeux anniversaire (début)"},
+ {s:3,n:["Tierce mineure","Tierce minera"],c:1,emo:["Tristesse tendre, compassion — le cœur du mode mineur.","Alahelo malefaka, fangorahana — fon'ny mode minera."],ex:"Greensleeves"},
+ {s:4,n:["Tierce majeure","Tierce majeur"],c:1,emo:["Joie lumineuse, chaleur, sourire — le cœur du mode majeur.","Hafaliana mamirapiratra, hafanana, tsiky — fon'ny mode majeur."],ex:"Oh When the Saints"},
+ {s:5,n:["Quarte juste","Quarte juste"],c:2,emo:["Ouverture, appel, fanfare — solide mais légèrement suspendue, elle veut monter vers la quinte.","Fisokafana, antso, anjomara — mafy orina nefa mihantona kely, te-hiakatra amin'ny quinte."],ex:"Marche nuptiale, Amazing Grace"},
+ {s:6,n:["Triton","Triton"],c:3,emo:["Danger, étrangeté, « diabolus in musica » — l'intervalle du diable qui exige une résolution.","Loza, hafahafa, « diabolus in musica » — ny elanelan'ny devoly mitaky famahana."],ex:"The Simpsons, Purple Haze"},
+ {s:7,n:["Quinte juste","Quinte juste"],c:1,emo:["Stabilité, puissance, espace ouvert — la colonne vertébrale de l'harmonie et des power chords.","Fitoniana, hery, habaka misokatra — hazon-damosin'ny harmonie sy ny power chords."],ex:"Star Wars, Twinkle Twinkle"},
+ {s:8,n:["Sixte mineure","Sixte minera"],c:2,emo:["Angoisse douce, mystère romantique, frisson d'ombre.","Tebiteby malefaka, mistery mamin'ny fo, hovitr'aloka."],ex:"Love Story (thème)"},
+ {s:9,n:["Sixte majeure","Sixte majeur"],c:1,emo:["Élan chaleureux, tendresse généreuse, promesse.","Firohotana mafana, halemem-po malala-tanana, fampanantenana."],ex:"My Bonnie, jingle NBC"},
+ {s:10,n:["Septième mineure","Septième minera"],c:2,emo:["Nostalgie irrésolue, question douce, groove — elle penche sans tomber.","Hanina tsy voavaha, fanontaniana malefaka, groove — mitongilana fa tsy mianjera."],ex:"Somewhere (West Side Story), funk"},
+ {s:11,n:["Septième majeure","Septième majeur"],c:3,emo:["Aspiration, rêve à un souffle du but — douloureusement proche de l'octave.","Faniriana, nofy iray fofonaina sisa tsy tratra — akaikin'ny octave mampanaintaina."],ex:"Take On Me (refrain), jazz maj7"},
+ {s:12,n:["Octave","Octave"],c:1,emo:["Plénitude, accomplissement, envol — la même note devenue plus grande.","Fahafenoana, fahatanterahana, fanidinana — ilay naoty ihany lasa lehibe kokoa."],ex:"Somewhere Over the Rainbow"}
+];
+/* ================= AUDIO (Web Audio API) ================= */
+let AC=null;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}if(AC.state==="suspended")AC.resume();return AC;}
+function midiFreq(m){return 440*Math.pow(2,(m-69)/12);}
+function playNotes(midis,when,dur,vol){
+  const c=ac(),t0=c.currentTime+when;
+  midis.forEach((m,i)=>{
+    [["triangle",1],["sine",0.5]].forEach(([type,g])=>{
+      const o=c.createOscillator(),gn=c.createGain();
+      o.type=type;o.frequency.value=midiFreq(m);
+      gn.gain.setValueAtTime(0.0001,t0);
+      gn.gain.linearRampToValueAtTime((vol||0.14)*g/(midis.length*0.6),t0+0.02);
+      gn.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+      o.connect(gn);gn.connect(c.destination);
+      o.start(t0);o.stop(t0+dur+0.05);
+    });
+  });
+}
+function chordMidis(rootPc,q,inv,bassPc){
+  const n=chordNotes(rootPc,q);
+  let arr=[60+n[0],60+n[1],60+n[2]];
+  arr=arr.map(x=>x>=72?x-12:x);
+  arr.sort((a,b)=>a-b);
+  let bass;
+  if(bassPc!=null){bass=48+(bassPc%12);}
+  else if(inv===1){bass=48+n[1];}
+  else if(inv===2){bass=48+n[2];}
+  else{bass=48+n[0];}
+  return[bass,...arr];
+}
+/* ================= ÉTAT ================= */
+let ST={key:0,mode:"M",harmV:true,dA:0,invA:0,dB:4,invB:0,emoF:"*"};
+function scaleData(){return ST.mode==="M"?MAJ:MIN;}
+function degChord(di){
+  const sd=scaleData();
+  if(di>=100){ // emprunt
+    const B=(ST.mode==="M"?BORROW_MAJ:BORROW_MIN)[di-100];
+    return{r:(ST.key+B.r)%12,q:B.q,rn:B.rn,fn:B.fn,borrow:B};
+  }
+  let q=sd.q[di];
+  if(ST.mode==="m"&&di===4&&ST.harmV)q="M";
+  return{r:(ST.key+sd.ivl[di])%12,q,rn:ST.mode==="m"&&di===4&&ST.harmV?"V":sd.rn[di],fn:sd.fn[di]};
+}
+function bassPcOf(ch,inv){
+  const n=chordNotes(ch.r,ch.q);
+  if(inv===1)return n[1];
+  if(inv===2)return n[2];
+  if(inv===3)return ST.key%12;
+  return n[0];
+}
+/* ================= UI : construire les contrôles ================= */
+const $=id=>document.getElementById(id);
+function buildKeySelectors(){
+  [["keySel"],["keySel2"],["rootSel"]].forEach(([id])=>{
+    const s=$(id);s.innerHTML="";
+    NOTES.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=id==="rootSel"?n:(n+(ST.mode==="m"&&id!=="rootSel"?" mineur":" majeur"));s.appendChild(o);});
+    s.value=ST.key;
+  });
+  $("rootSel").value=0;
+}
+function relabelKeys(){
+  ["keySel","keySel2"].forEach(id=>{
+    [...$(id).options].forEach((o,i)=>{o.textContent=NOTES[i]+(ST.mode==="m"?" mineur":" majeur");});
+  });
+}
+function buildDegRows(){
+  const pro=isPro();
+  ["degA","degB"].forEach((rid,idx)=>{
+    const cont=$(rid);cont.innerHTML="";
+    const sd=scaleData();
+    for(let i=0;i<7;i++){
+      const c=degChord(i);
+      const b=document.createElement("button");
+      b.className="deg f"+c.fn+((idx===0?ST.dA:ST.dB)===i?" sel":"");
+      b.innerHTML=`${c.rn}<small>${chordName(c.r,c.q)}</small>`;
+      b.onclick=()=>{if(idx===0)ST.dA=i;else ST.dB=i;refreshAnalyse();};
+      cont.appendChild(b);
+    }
+    // Emprunts (PRO)
+    const bor=ST.mode==="M"?BORROW_MAJ:BORROW_MIN;
+    bor.forEach((B,j)=>{
+      const di=100+j;
+      const b=document.createElement("button");
+      const sel=(idx===0?ST.dA:ST.dB)===di;
+      b.className="deg"+(sel?" sel":"")+(pro?"":" lock");
+      b.innerHTML=`${B.rn}<small>${chordName((ST.key+B.r)%12,B.q)}</small>`+(pro?"":`<span class="lk">🔒</span>`);
+      b.onclick=()=>{if(!pro){openModal("mPro");return;}if(idx===0)ST.dA=di;else ST.dB=di;refreshAnalyse();};
+      cont.appendChild(b);
+    });
+  });
+}
+function buildInvSel(id,val){
+  const s=$(id);s.innerHTML="";
+  const opts=LANG==="mg"
+    ?[["Fototra (basy = naoty fototra)",0],["Famadihana 1 (basy = tierce)",1],["Famadihana 2 (basy = quinte)",2],["Pédale tonique (basy = tonique)",3]]
+    :[["Fondamental (basse = fondamentale)",0],["1er renversement (basse = tierce)",1],["2e renversement (basse = quinte)",2],["Pédale de tonique (basse = tonique)",3]];
+  opts.forEach(([txt,v])=>{const o=document.createElement("option");o.value=v;o.textContent=txt;s.appendChild(o);});
+  s.value=val;
+}
+function renderChordBox(boxId,pianoId,ch,inv,which){
+  const notes=chordNotes(ch.r,ch.q);
+  const bass=bassPcOf(ch,inv);
+  const slash=(inv>0)?" / "+NOTES[bass]:"";
+  $(boxId).innerHTML=`
+    <div class="rn">${ch.rn}</div>
+    <div><div class="nm">${chordName(ch.r,ch.q)}${slash}</div>
+    <div class="nt">${notes.map(n=>NOTES[n]).join(" · ")}${inv>0?" — "+t("bassword")+" : <b style='color:var(--gold)'>"+NOTES[bass]+"</b>":""}</div></div>
+    <span class="fn ${ch.fn}">${fnLabel(ch.fn).split("·")[0]}</span>
+    <button class="play" data-w="${which}">▶</button>`;
+  $(boxId).querySelector(".play").onclick=()=>playNotes(chordMidis(ch.r,ch.q,inv,inv===3?ST.key:null),0,1.4);
+  // piano
+  const p=$(pianoId);p.innerHTML="";
+  const blackAfter={0:1,1:3,3:6,4:8,5:10};
+  const whitePcs=[0,2,4,5,7,9,11];
+  const on=new Set(notes);
+  whitePcs.forEach((pc,i)=>{
+    const w=document.createElement("div");
+    w.className="wk"+(on.has(pc)?" onn":"")+(pc===bass&&on.has(pc)?"":"");
+    if(pc===bass)w.className="wk bass";
+    else if(on.has(pc))w.className="wk onn";
+    p.appendChild(w);
+  });
+  Object.entries(blackAfter).forEach(([wi,pc])=>{
+    pc=+pc;const b=document.createElement("div");
+    b.className="bk"+(pc===bass?" bass":on.has(pc)?" onn":"");
+    b.style.left=((+wi+1)*(100/7)-3.4)+"%";
+    p.appendChild(b);
+  });
+}
+/* ================= ANALYSE DE TRANSITION ================= */
+function analyseTransition(){
+  const A=degChord(ST.dA),B=degChord(ST.dB);
+  const cad=CADENCES[(ST.mode==="M"?"M":"m")+"|"+A.rn+">"+B.rn];
+  const bassA=bassPcOf(A,ST.invA),bassB=bassPcOf(B,ST.invB);
+  const rm=rootMotionTxt(B.r-A.r);
+  const bm=rootMotionTxt(bassB-bassA);
+  const[vA,tA]=chordValTen(ST.mode,Math.min(ST.dA,6),ST.invA,A.q);
+  const[vB,tB]=chordValTen(ST.mode,Math.min(ST.dB,6),ST.invB,B.q);
+  let title,tags,body;
+  if(A.borrow||B.borrow){
+    const X=B.borrow||A.borrow;
+    title=t("borroww")+" "+X.rn+" — "+LL(X.emo);
+    tags=[LL(X.emo).split(",")[0],LANG==="mg"?"Loko":"Couleur",LANG==="mg"?"Tampoka":"Surprise"];
+    const extra=B.borrow
+      ?(LANG==="mg"?"Ny fahatongavana amin'ity akôro ity avy amin'ny "+A.rn+" dia miteraka fiovan-doko avy hatrany : fantatry ny sofina fa nivoaka ny gama isika, ary io « hadisoana niniana » io dia tsapa ho fihetseham-po vaovao."
+        :"Arriver sur cet accord depuis "+A.rn+" crée un basculement de couleur immédiat : l'oreille sait qu'on a quitté la gamme, et cette « erreur volontaire » est vécue comme une émotion nouvelle.")
+      :(LANG==="mg"?"Ny fialana mankany amin'ny "+B.rn+" dia mamerina ny sofina ao anaty gama : fanamaivanana misy tsirin'ny fahatsiarovana ny any an-kafa."
+        :"Le quitter vers "+B.rn+" ramène l'oreille dans la gamme : soulagement teinté du souvenir de l'ailleurs.");
+    body=LL(X.d)+" "+extra;
+  } else if(cad){
+    title=LL(cad[0]);tags=cad[1].map(LL);body=LL(cad[2]);
+  } else {
+    const eA=LL(DEG_EMO[ST.mode==="M"?"M":"m"][ST.dA][0]), eB=LL(DEG_EMO[ST.mode==="M"?"M":"m"][ST.dB][0]);
+    const ft=t("fromto");
+    title=A.rn+" → "+B.rn+" : "+ft[0]+" « "+eA.split(",")[0].toLowerCase()+" » "+ft[1]+" « "+eB.split(",")[0].toLowerCase()+" »";
+    tags=[eB.split(",")[0],LL(rm[0]).split("(")[0].trim()];
+    body=LL(DEG_EMO[ST.mode==="M"?"M":"m"][ST.dB][1]);
+  }
+  let qtxt="";
+  if(A.q==="M"&&B.q==="m")qtxt=LANG==="mg"
+    ?"Majeur → minera : <b>fihamaizinana</b> — misarona ny hazavana, mivadika anaty ny fihetseham-po. "
+    :"Passage majeur → mineur : <b>assombrissement</b> — la lumière se voile, bascule émotionnelle vers l'intérieur. ";
+  if(A.q==="m"&&B.q==="M")qtxt=LANG==="mg"
+    ?"Minera → majeur : <b>fihazavana</b> — misokatra ny varavarankely, miditra ny fanantenana. "
+    :"Passage mineur → majeur : <b>éclaircie</b> — une fenêtre s'ouvre, l'espoir entre. ";
+  if(B.q==="d")qtxt+=LANG==="mg"
+    ?"Ny akôro diminué iafarana dia miteraka <b>fanina</b> mitaky tohiny. "
+    :"L'accord diminué d'arrivée crée un <b>vertige</b> qui exige une suite. ";
+  let btxt="";
+  const iA=invTxt(ST.invA,A.q),iB=invTxt(ST.invB,B.q);
+  if(ST.invA>0||ST.invB>0){
+    btxt=`<b>${t("bassw")}</b> ${t("dep")} ${LL(iA[1])} ${t("arr")} ${LL(iB[1])} ${t("bassmov")} ${LL(bm[0]).toLowerCase()} — ${LL(bm[1]).toLowerCase()}`;
+  } else {
+    btxt=`<b>${t("bassmov")}</b> ${LL(rm[0])} — ${LL(rm[1])}`;
+  }
+  const pct=v=>((v+5)/10*100);
+  const dV=vB-vA,dT=tB-tA;
+  $("resBox").innerHTML=`
+    <div style="font-size:10px;letter-spacing:2px;color:var(--accent2);font-weight:800;text-transform:uppercase">${t("effect")}</div>
+    <div class="emo-title">${title}</div>
+    <div class="emo-tags">${tags.map(x=>`<span class="tag">${x}</span>`).join("")}
+      <span class="tag warm">${fnLabel(A.fn).split("·")[0].trim()} → ${fnLabel(B.fn).split("·")[0].trim()}</span></div>
+    <p>${body}</p>
+    <p>${qtxt}${btxt}</p>
+    <div class="gauges">
+      <div class="gauge"><div class="glbl"><span>${t("valence")}</span><span class="delta ${dV>=0?"dn":"up"}">${dV>0?"+":""}${dV.toFixed(0)}</span></div>
+        <div class="gtrack"><div class="gfill val" style="width:${pct(vB)}%"></div></div></div>
+      <div class="gauge"><div class="glbl"><span>${t("tension")}</span><span class="delta ${dT>0?"up":"dn"}">${dT>0?"+":""}${dT.toFixed(1)}</span></div>
+        <div class="gtrack"><div class="gfill ten" style="width:${tB*10}%"></div></div></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" style="flex:1;margin-top:0" id="playAB">▶ ${t("playAB")}</button>
+    </div>`;
+  $("playAB").onclick=()=>{
+    playNotes(chordMidis(A.r,A.q,ST.invA,ST.invA===3?ST.key:null),0,1.1);
+    playNotes(chordMidis(B.r,B.q,ST.invB,ST.invB===3?ST.key:null),1.15,1.6);
+  };
+}
+function renderSuggestions(){
+  const pro=isPro();
+  const from=ST.dB>=100?0:ST.dB;
+  const list=(ST.mode==="M"?NEXT_MAJ:NEXT_MIN)[from]||[];
+  const shown=pro?list:list.slice(0,2);
+  $("sugBox").innerHTML=shown.map(([di,ti,de])=>{
+    const c=degChord(di);
+    return`<div class="sug"><div class="srn">${c.rn}</div>
+      <div class="sd"><b>${LL(ti)} — ${chordName(c.r,c.q)}</b>${LL(de)}</div>
+      <button class="play" style="width:32px;height:32px;font-size:12px" onclick='playNotes(chordMidis(${c.r},"${c.q}",0,null),0,1.2)'>▶</button></div>`;
+  }).join("")+(pro?"":`<button class="unlockcta" onclick="openModal('mPro')">${t("unlock")} — ${list.length-2} ${t("moresug")}</button>`);
+}
+function refreshAnalyse
+(){
+  relabelKeys();
+  buildDegRows();
+  $("harmRow").style.display=ST.mode==="m"?"block":"none";
+  const A=degChord(ST.dA),B=degChord(ST.dB);
+  renderChordBox("boxA","pianoA",A,ST.invA,"A");
+  renderChordBox("boxB","pianoB",B,ST.invB,"B");
+  analyseTransition();
+  renderSuggestions();
+}
+/* ================= PROGRESSIONS ================= */
+function allTags(){const s=new Set();PROGS.forEach(p=>p.tags.forEach(t=>s.add(t)));return[...s];}
+function renderEmoFilter(){
+  const bar=$("emoFilter");bar.innerHTML="";
+  const mk=(label,val)=>{const b=document.createElement("button");b.textContent=label;b.className=ST.emoF===val?"on":"";b.onclick=()=>{ST.emoF=val;renderEmoFilter();renderProgs();};bar.appendChild(b);};
+  mk(t("all"),"*");
+  allTags().forEach(x=>mk(tagL(x),x));
+}
+function playProg(p){
+  const k=+$("keySel2").value;
+  p.ch.forEach((c,i)=>{
+    const root=(k+c.r)%12;
+    const bass=c.b!=null?(k+c.b)%12:null;
+    playNotes(chordMidis(root,c.q,0,bass),i*0.85,1.0);
+  });
+}
+function renderProgs(){
+  const pro=isPro();const k=+$("keySel2").value;
+  const list=PROGS.filter(p=>ST.emoF==="*"||p.tags.includes(ST.emoF));
+  const nFree=PROGS.filter(p=>!p.pro).length;
+  $("progCount").textContent=pro?`👑 ${PROGS.length} progressions`:`${nFree} ${t("freeprog")} ${PROGS.length}`;
+  $("progList").innerHTML=list.map((p,ix)=>{
+    const locked=p.pro&&!pro;
+    const chips=p.ch.map(c=>{
+      const root=(k+c.r)%12;
+      const bass=c.b!=null?" /"+NOTES[(k+c.b)%12]:"";
+      return`<div class="pchip"><div class="r">${c.l}</div><div class="c">${chordName(root,c.q)}${bass}</div></div>`;
+    }).join("");
+    return`<div class="card prog ${locked?"locked":""}">
+      <div class="pt"><div class="pname">${LL(p.name)}</div>
+        ${locked?'<span class="tag warm">🔒 '+t("locked")+"</span>":`<button class="play" onclick='playProg(PROGS[${PROGS.indexOf(p)}])'>▶</button>`}</div>
+      <div class="emo-tags">${p.tags.map(x=>`<span class="tag">${tagL(x)}</span>`).join("")}
+        <span class="tag warm">${p.mode==="M"?t("major"):t("minor")}</span></div>
+      <div class="${locked?"lockmask":""}">
+        <div class="degs">${chips}</div>
+        <p class="pd">${LL(p.d)}</p>
+        <div class="pex">🎵 ${p.ex}</div>
+      </div>
+      ${locked?`<button class="unlockcta" onclick="openModal('mPro')">${t("unlock")}</button>`:""}
+    </div>`;
+  }).join("");
+}
+/* ================= INTERVALLES ================= */
+function renderItv(){
+  const root=+$("rootSel").value;
+  $("itvList").innerHTML=INTERVALS.map((iv,ix)=>{
+    const n2=(root+iv.s)%12;
+    const cl=iv.c===1?"c1":iv.c===2?"c2":"c3";
+    const cn=iv.c===1?t("consA"):iv.c===2?t("consB"):t("consC");
+    return`<div class="card itv">
+      <div class="semi">${iv.s}<span style="font-size:8px">st</span></div>
+      <div style="flex:1">
+        <div class="iname">${LL(iv.n)}<span class="cons ${cl}">${cn}</span></div>
+        <div class="inotes">${NOTES[root]} → ${NOTES[n2]}${iv.s===12?" (octave)":""}</div>
+        <div class="iemo">${LL(iv.emo)}</div>
+        <div class="iex">🎵 ${iv.ex}</div>
+      </div>
+      <button class="play" onclick="playItv(${root},${iv.s})">▶</button>
+    </div>`;
+  }).join("");
+}
+function playItv(root,s){
+  const a=60+root,b=60+root+s;
+  playNotes([a],0,0.6);playNotes([b],0.65,0.7);playNotes([a,b],1.5,1.3);
+}
+/* ================= NAVIGATION / MODALS / PRO ================= */
+function openModal(id){$(id).classList.add("on");if(id==="mPro")$("devIdTxt").textContent=getDeviceId();}
+function closeModal(id){$(id).classList.remove("on");}
+document.querySelectorAll("nav.tabs button").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
+    $("pg-"+b.dataset.pg).classList.add("on");
+    window.scrollTo(0,0);
+  };
+});
+function refreshProState(){
+  const pro=isPro();
+  $("proBadge").textContent=pro?"👑 PRO":"☆ PRO";
+  $("proBadge").classList.toggle("active",pro);
+  $("proStateBox").innerHTML=pro
+    ?`<div class="msg ok" style="font-size:14px">${t("proOn")}</div>`
+    :`<div class="msg" style="color:var(--muted)">${t("proOff")}</div><button class="btn gold" onclick="openModal('mPro')">${t("unlock")}</button>`;
+}
+$("proBadge").onclick=()=>{if(!isPro())openModal("mPro");else{document.querySelector('[data-pg="pro"]').click();}};
+$("copyId").onclick=()=>copyText(getDeviceId(),ok=>{$("copyId").textContent=t("copied");setTimeout(()=>$("copyId").textContent=t("copy"),1500);});
+$("actBtn").onclick=()=>{
+  const m=$("actMsg");
+  if(activate($("actCode").value)){m.className="msg ok";m.textContent=t("okcode");
+    setTimeout(()=>{closeModal("mPro");refreshAll();},900);}
+  else{m.className="msg err";m.textContent=t("badcode");}
+};
+/* Admin : 12 taps sur la marque */
+let tapCount=0,tapTimer=null;
+$("brandTap").onclick=()=>{
+  tapCount++;clearTimeout(tapTimer);
+  tapTimer=setTimeout(()=>tapCount=0,1600);
+  if(tapCount>=12){tapCount=0;$("pinInput").value="";$("pinMsg").textContent="";openModal("mPin");}
+};
+$("pinBtn").onclick=()=>{
+  if($("pinInput").value===ADMIN_PIN){closeModal("mPin");$("genInput").value="";$("genOut").textContent="----";openModal("mGen");}
+  else{$("pinMsg").className="msg err";$("pinMsg").textContent="PIN incorrect";}
+};
+$("genBtn").onclick=()=>{
+  const raw=$("genInput").value.toUpperCase().replace(/[^A-Z2-9]/g,"");
+  if(raw.length!==8){$("genMsg").className="msg err";$("genMsg").textContent="Identifiant invalide (8 caractères)";return;}
+  $("genOut").textContent=codeFor(fmtId(raw));$("genMsg").textContent="";
+};
+$("genCopy").onclick=()=>copyText($("genOut").textContent,ok=>{$("genMsg").className="msg ok";$("genMsg").textContent=t("copied");});
+$("genUnlockSelf").onclick=()=>{localStorage.setItem("rh_pro",codeFor(getDeviceId()));$("genMsg").className="msg ok";$("genMsg").textContent="Cet appareil est maintenant PRO ✅";refreshAll();};
+$("langBtn").onclick=()=>{LANG=LANG==="fr"?"mg":"fr";localStorage.setItem("rh_lang",LANG);applyLang();refreshAll();};
+/* Contrôles analyse */
+$("keySel").onchange=e=>{ST.key=+e.target.value;$("keySel2").value=ST.key;refreshAnalyse();renderProgs();};
+$("keySel2").onchange=()=>renderProgs();
+$("rootSel").onchange=()=>renderItv();
+$("modeMaj").onclick=()=>{ST.mode="M";ST.dA=Math.min(ST.dA,6);ST.dB=Math.min(ST.dB,6);$("modeMaj").classList.add("on");$("modeMin").classList.remove("on");refreshAnalyse();};
+$("modeMin").onclick=()=>{ST.mode="m";ST.dA=Math.min(ST.dA,6);ST.dB=Math.min(ST.dB,6);$("modeMin").classList.add("on");$("modeMaj").classList.remove("on");refreshAnalyse();};
+$("harmV").onchange=e=>{ST.harmV=e.target.checked;refreshAnalyse();};
+$("invA").onchange=e=>{ST.invA=+e.target.value;refreshAnalyse();};
+$("invB").onchange=e=>{ST.invB=+e.target.value;refreshAnalyse();};
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("on");}));
+/* ================= INIT ================= */
+function refreshAll(){refreshProState();buildInvSel("invA",ST.invA);buildInvSel("invB",ST.invB);refreshAnalyse();renderEmoFilter();renderProgs();renderItv();}
+buildKeySelectors();
+buildInvSel("invA",0);buildInvSel("invB",0);
+applyLang();
+refreshAll();
+</script>
+</body>
+</html>
