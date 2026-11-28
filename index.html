@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101522">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>RHAY Harmonies</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#273650,#0b0e16 70%);color:#f5f7fa;font:16px system-ui,sans-serif}
+main{width:min(100%,530px);background:#151c2b;border:1px solid #39445a;border-radius:24px;padding:clamp(18px,5vw,34px)}
+h1{margin:0 0 12px;font-size:clamp(25px,6vw,34px)}
+p,small{color:#b9c6d9;line-height:1.5}
+label{display:block;margin:12px 0}
+input,button,a.action{font:inherit;border-radius:10px;padding:11px 13px}
+input{width:100%;margin-top:5px;color:inherit;background:#101522;border:1px solid #63708a}
+button,a.action{display:inline-block;border:1px solid #63708a;background:#222e44;color:#f5f7fa;text-decoration:none;cursor:pointer}
+button.primary{background:#ffcb72;border-color:#ffcb72;color:#251701;font-weight:700}
+button:disabled{opacity:.65;cursor:wait}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+output,code{color:#90e7fa;overflow-wrap:anywhere}
+a{color:#90e7fa}
+li{margin:8px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="client" hidden>
+<h1>RHAY Harmonies</h1>
+<p>Envoie ton ID à RHAY MOZIKA. Une fois la licence validée, appuie sur « Vérifier mon accès ».</p>
+<div class="row"><output id="device"></output><button id="copy" type="button">Copier</button></div>
+<div class="row"><a class="action" id="whatsapp" target="_blank" rel="noopener" hidden>Envoyer sur WhatsApp</a>
+<button class="primary" id="open" type="button" disabled>Vérifier mon accès</button></div>
+</section>
+<section id="admin" hidden>
+<h1>Licences RHAY Harmonies</h1>
+<form id="login">
+<label>Adresse e-mail<input type="email" name="email" autocomplete="username" required></label>
+<label>Mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
+<button class="primary">Se connecter</button>
+</form>
+<div id="management" hidden>
+<form id="grant">
+<label>ID du client<input name="id" autocomplete="off" required placeholder="RHAY-XXXX-XXXX-XXXX-XXXX"></label>
+<label>Nom ou référence<input name="label" maxlength="100"></label>
+<label>Date d’expiration (facultative)<input type="date" name="date"></label>
+<div class="row"><button class="primary">Valider la licence</button></div>
+</form>
+<form id="transfer">
+<label>Ancien ID<input name="id" autocomplete="off" required></label>
+<label>Nouvel ID<input name="target" autocomplete="off" required></label>
+<div class="row"><button>Transférer la licence</button><button id="revoke" type="button">Révoquer l’ancien ID</button></div>
+</form>
+<h2>Licences récentes</h2>
+<ul id="licenses"></ul>
+<button type="button" id="logout">Se déconnecter</button>
+</div>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+</main>
+<script>
+"use strict";
+const api = "https://xvwsdoqiesnqpyrqahwf.supabase.co";
+const key = "sb_publishable_DECsSkq8OiZ0x0pwI3xEZg_LfnT1T41";
+const byId = id => document.getElementById(id);
+const status = byId("status");
+let adminToken = "";
+let installationSecret = "";
+const format = new Intl.DateTimeFormat("fr-MG", {dateStyle:"medium", timeZone:"Indian/Antananarivo"});
+const hex = bytes => Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+
+async function request(path, body, token) {
+  const headers = {"Content-Type":"application/json", apikey:key};
+  if (token) headers.Authorization = "Bearer " + token;
+  const response = await fetch(api + path, {method:"POST", headers, cache:"no-store", body:JSON.stringify(body)});
+  const data = await response.json();
+  if (!response.ok) {
+    const error = new Error(data.error || data.msg || data.message || "Service indisponible.");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+const call = (body, token) => body.action === "open"
+  ? request("/rest/v1/rpc/rhay_harmonies_web_open", {installation_secret:body.secret})
+  : request("/rest/v1/rpc/rhay_harmonies_web_manage", {command:body}, token);
+
+async function openApp() {
+  const button = byId("open");
+  button.disabled = true;
+  status.textContent = "Vérification de la licence…";
+  try {
+    const {html} = await call({action:"open", secret:installationSecret});
+    if (typeof html !== "string" || !html.startsWith("<!")) throw new Error("Application momentanément indisponible.");
+    document.open();
+    document.write(html);
+    document.close();
+  } catch (error) {
+    status.textContent = error.message;
+    button.disabled = false;
+  }
+}
+
+async function client() {
+  byId("client").hidden = false;
+  try {
+    const storageKey = "rhay-harmonies-web-install-v1";
+    installationSecret = localStorage.getItem(storageKey);
+    if (!/^[0-9a-f]{64}$/.test(installationSecret || "")) {
+      installationSecret = hex(crypto.getRandomValues(new Uint8Array(32)));
+      localStorage.setItem(storageKey, installationSecret);
+    }
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(installationSecret)));
+    const id = "RHAY-" + hex(hash.slice(0, 8)).toUpperCase().match(/.{4}/g).join("-");
+    byId("device").textContent = id;
+    byId("copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(id);
+        status.textContent = "ID copié.";
+      } catch {
+        status.textContent = "Sélectionne l’ID affiché pour le copier.";
+      }
+    };
+    const whatsapp = byId("whatsapp");
+    whatsapp.href = "https://wa.me/261349742961?text=" + encodeURIComponent("Bonjour RHAY MOZIKA, voici mon ID pour activer RHAY Harmonies : " + id);
+    whatsapp.hidden = false;
+    byId("open").onclick = openApp;
+    await openApp();
+  } catch {
+    status.textContent = "Autorise le stockage de ce site et ouvre le lien dans ton navigateur habituel.";
+  }
+}
+
+async function refresh() {
+  const {licenses} = await call({action:"list"}, adminToken);
+  byId("licenses").replaceChildren(...licenses.map(row => {
+    const item = document.createElement("li");
+    const expired = row.expires_at && new Date(row.expires_at) <= new Date();
+    const title = row.active ? (expired ? "Expirée" : "Active") : "Révoquée";
+    item.textContent = [row.device_id, row.label, title, row.expires_at ? format.format(new Date(row.expires_at)) : "Sans expiration"].filter(Boolean).join(" · ");
+    return item;
+  }));
+}
+function logout() {
+  adminToken = "";
+  byId("licenses").replaceChildren();
+  byId("login").hidden = false;
+  byId("management").hidden = true;
+}
+
+function run(button, work) {
+  button.disabled = true;
+  status.textContent = "";
+  return work().catch(error => {
+    if (error.status === 401 && adminToken) logout();
+    status.textContent = error.message;
+  }).finally(() => { button.disabled = false; });
+}
+
+function admin() {
+  byId("admin").hidden = false;
+  byId("login").onsubmit = event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    run(event.submitter, async () => {
+      const fields = Object.fromEntries(new FormData(form));
+      const {access_token} = await request("/auth/v1/token?grant_type=password", fields);
+      form.elements.password.value = "";
+      adminToken = access_token;
+      try { await refresh(); } catch (error) { logout(); throw error; }
+      form.hidden = true;
+      byId("management").hidden = false;
+    });
+  };
+  const mutate = (button, body, message) => run(button, async () => {
+    await call(body, adminToken);
+    status.textContent = message;
+    try { await refresh(); } catch { status.textContent += " Actualisation de la liste indisponible."; }
+  });
+  byId("grant").onsubmit = event => {
+    event.preventDefault();
+    mutate(event.submitter, {action:"approve", ...Object.fromEntries(new FormData(event.currentTarget))}, "Licence validée.");
+  };
+  byId("transfer").onsubmit = event => {
+    event.preventDefault();
+    mutate(event.submitter, {action:"transfer", ...Object.fromEntries(new FormData(event.currentTarget))}, "Licence transférée.");
+  };
+  byId("revoke").onclick = event => {
+    const id = byId("transfer").elements.id.value.trim();
+    if (id && window.confirm("Révoquer la licence de " + id + " ?")) {
+      mutate(event.currentTarget, {action:"revoke", id}, "Licence révoquée.");
+    }
+  };
+  byId("logout").onclick = () => { logout(); status.textContent = "Session fermée."; };
+}
+
+if (new URLSearchParams(location.search).get("admin") === "1") admin();
+else client();
+</script>
+</body>
+</html>
