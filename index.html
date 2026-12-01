@@ -23,6 +23,9 @@ button:disabled{opacity:.65;cursor:wait}
 output,code{color:#90e7fa;overflow-wrap:anywhere}
 a{color:#90e7fa}
 li{margin:8px 0}
+.request{border:1px solid #39445a;border-radius:12px;padding:12px;margin:10px 0}
+.request .row{margin-bottom:0}
+#requests{padding:0;list-style:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -30,10 +33,13 @@ li{margin:8px 0}
 <main>
 <section id="client" hidden>
 <h1>RHAY Harmonies</h1>
-<p>Envoie ton ID à RHAY MOZIKA. Une fois la licence validée, appuie sur « Vérifier mon accès ».</p>
+<p>Demande l’accès, puis ouvre WhatsApp pour prévenir RHAY MOZIKA. Cette page s’ouvrira automatiquement après validation.</p>
 <div class="row"><output id="device"></output><button id="copy" type="button">Copier</button></div>
-<div class="row"><a class="action" id="whatsapp" target="_blank" rel="noopener" hidden>Envoyer sur WhatsApp</a>
-<button class="primary" id="open" type="button" disabled>Vérifier mon accès</button></div>
+<div class="row">
+<button class="primary" id="requestAccess" type="button" disabled>Demander l’accès</button>
+<a class="action" id="whatsapp" target="_blank" rel="noopener" hidden>Envoyer la demande sur WhatsApp</a>
+<button id="open" type="button" disabled>Vérifier mon accès</button>
+</div>
 </section>
 <section id="admin" hidden>
 <h1>Licences RHAY Harmonies</h1>
@@ -43,6 +49,13 @@ li{margin:8px 0}
 <button class="primary">Se connecter</button>
 </form>
 <div id="management" hidden>
+<h2>Demandes en attente</h2>
+<div id="selectedRequest" hidden></div>
+<ul id="requests"></ul>
+<p id="noRequests" hidden>Aucune demande en attente.</p>
+<button id="refreshRequests" type="button">Actualiser les demandes</button>
+<details>
+<summary>Gérer les licences manuellement</summary>
 <form id="grant">
 <label>ID du client<input name="id" autocomplete="off" required placeholder="RHAY-XXXX-XXXX-XXXX-XXXX"></label>
 <label>Nom ou référence<input name="label" maxlength="100"></label>
@@ -54,6 +67,7 @@ li{margin:8px 0}
 <label>Nouvel ID<input name="target" autocomplete="off" required></label>
 <div class="row"><button>Transférer la licence</button><button id="revoke" type="button">Révoquer l’ancien ID</button></div>
 </form>
+</details>
 <h2>Licences récentes</h2>
 <ul id="licenses"></ul>
 <button type="button" id="logout">Se déconnecter</button>
@@ -69,6 +83,12 @@ const byId = id => document.getElementById(id);
 const status = byId("status");
 let adminToken = "";
 let installationSecret = "";
+let pollTimer;
+let pendingRequest = false;
+const sessionKey = "rhay-harmonies-admin-session";
+const params = new URLSearchParams(location.search);
+const requestId = params.get("request");
+const linkedRequest = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(requestId || "") ? requestId : null;
 const format = new Intl.DateTimeFormat("fr-MG", {dateStyle:"medium", timeZone:"Indian/Antananarivo"});
 const hex = bytes => Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
 
@@ -88,6 +108,49 @@ const call = (body, token) => body.action === "open"
   ? request("/rest/v1/rpc/rhay_harmonies_web_open", {installation_secret:body.secret})
   : request("/rest/v1/rpc/rhay_harmonies_web_manage", {command:body}, token);
 
+const checkRequest = submit => request("/rest/v1/rpc/rhay_harmonies_web_request", {
+  installation_secret: installationSecret,
+  submit_request: submit
+});
+const reviewRequest = (action, target = linkedRequest) => request("/rest/v1/rpc/rhay_harmonies_web_review_request", {
+  action,
+  target_request: target
+}, adminToken);
+
+function scheduleCheck() {
+  clearTimeout(pollTimer);
+  if (!pendingRequest || document.hidden) return;
+  pollTimer = setTimeout(pollRequest, 5000);
+}
+
+async function pollRequest() {
+  try {
+    const {state} = await checkRequest(false);
+    if (state === "active" && !byId("open").disabled) {
+      await openApp();
+    }
+  } catch {
+    // A temporary connection failure will be retried while the page is visible.
+  } finally {
+    scheduleCheck();
+  }
+}
+
+function showPending(id) {
+  pendingRequest = true;
+  const link = new URL(location.pathname, location.origin);
+  link.searchParams.set("admin", "1");
+  link.searchParams.set("request", id);
+  const whatsapp = byId("whatsapp");
+  whatsapp.href = "https://wa.me/261349742961?text=" + encodeURIComponent(
+    "Bonjour RHAY MOZIKA, je demande l’accès à RHAY Harmonies. Voir la demande : " + link.href
+  );
+  whatsapp.hidden = false;
+  byId("requestAccess").hidden = true;
+  status.textContent = "Demande en attente de validation.";
+  scheduleCheck();
+}
+
 async function openApp() {
   const button = byId("open");
   button.disabled = true;
@@ -95,12 +158,15 @@ async function openApp() {
   try {
     const {html} = await call({action:"open", secret:installationSecret});
     if (typeof html !== "string" || !html.startsWith("<!")) throw new Error("Application momentanément indisponible.");
+    pendingRequest = false;
+    clearTimeout(pollTimer);
     document.open();
     document.write(html);
     document.close();
   } catch (error) {
-    status.textContent = error.message;
+    status.textContent = pendingRequest && error.status === 403 ? "Demande en attente de validation." : error.message;
     button.disabled = false;
+    return error.status;
   }
 }
 
@@ -124,18 +190,68 @@ async function client() {
         status.textContent = "Sélectionne l’ID affiché pour le copier.";
       }
     };
-    const whatsapp = byId("whatsapp");
-    whatsapp.href = "https://wa.me/261349742961?text=" + encodeURIComponent("Bonjour RHAY MOZIKA, voici mon ID pour activer RHAY Harmonies : " + id);
-    whatsapp.hidden = false;
     byId("open").onclick = openApp;
-    await openApp();
+    const button = byId("requestAccess");
+    button.onclick = () => run(button, async () => {
+      const result = await checkRequest(true);
+      if (result.state === "active") await openApp();
+      else if (result.request_id) showPending(result.request_id);
+    });
+    document.addEventListener("visibilitychange", scheduleCheck);
+    const refusal = await openApp();
+    if (refusal === 403) {
+      try {
+        const result = await checkRequest(false);
+        if (result.request_id) showPending(result.request_id);
+      } catch {
+        // The client can submit again after a connection failure.
+      }
+    }
+    button.disabled = false;
   } catch {
     status.textContent = "Autorise le stockage de ce site et ouvre le lien dans ton navigateur habituel.";
   }
 }
 
+function requestCard(row) {
+  const card = document.createElement("div");
+  card.className = "request";
+  const id = document.createElement("strong");
+  id.textContent = row.device_id;
+  const info = document.createElement("p");
+  info.textContent = row.accepted_at ? "Demande déjà acceptée." : "Reçue le " + format.format(new Date(row.requested_at));
+  card.append(id, info);
+  if (!row.accepted_at) {
+    const accept = document.createElement("button");
+    accept.type = "button";
+    accept.className = "primary";
+    accept.textContent = "Accepter";
+    accept.onclick = () => run(accept, async () => {
+      await reviewRequest("accept", row.request_id);
+      status.textContent = "Demande acceptée. Le client peut accéder à l’application.";
+      card.replaceWith(requestCard({...row, accepted_at: new Date().toISOString()}));
+      await refreshAfterChange();
+    });
+    card.append(accept);
+  }
+  return card;
+}
+
 async function refresh() {
-  const {licenses} = await call({action:"list"}, adminToken);
+  const [{licenses}, {requests, selected}] = await Promise.all([
+    call({action:"list"}, adminToken),
+    reviewRequest("list")
+  ]);
+  const selectedBox = byId("selectedRequest");
+  selectedBox.hidden = !linkedRequest;
+  selectedBox.replaceChildren(selected ? requestCard(selected) : document.createTextNode("Demande introuvable."));
+  const pending = requests.filter(row => row.request_id !== selected?.request_id);
+  byId("requests").replaceChildren(...pending.map(row => {
+    const item = document.createElement("li");
+    item.append(requestCard(row));
+    return item;
+  }));
+  byId("noRequests").hidden = pending.length > 0 || (selected && !selected.accepted_at);
   byId("licenses").replaceChildren(...licenses.map(row => {
     const item = document.createElement("li");
     const expired = row.expires_at && new Date(row.expires_at) <= new Date();
@@ -144,8 +260,16 @@ async function refresh() {
     return item;
   }));
 }
+async function refreshAfterChange() {
+  try { await refresh(); }
+  catch { status.textContent += " Actualisation de la liste indisponible."; }
+}
+
 function logout() {
   adminToken = "";
+  try { sessionStorage.removeItem(sessionKey); } catch {}
+  byId("selectedRequest").replaceChildren();
+  byId("requests").replaceChildren();
   byId("licenses").replaceChildren();
   byId("login").hidden = false;
   byId("management").hidden = true;
@@ -160,6 +284,14 @@ function run(button, work) {
   }).finally(() => { button.disabled = false; });
 }
 
+async function showManagement(token) {
+  adminToken = token;
+  try { await refresh(); } catch (error) { logout(); throw error; }
+  byId("login").hidden = true;
+  byId("management").hidden = false;
+  try { sessionStorage.setItem(sessionKey, token); } catch {}
+}
+
 function admin() {
   byId("admin").hidden = false;
   byId("login").onsubmit = event => {
@@ -169,16 +301,14 @@ function admin() {
       const fields = Object.fromEntries(new FormData(form));
       const {access_token} = await request("/auth/v1/token?grant_type=password", fields);
       form.elements.password.value = "";
-      adminToken = access_token;
-      try { await refresh(); } catch (error) { logout(); throw error; }
-      form.hidden = true;
-      byId("management").hidden = false;
+      if (!access_token) throw new Error("Session indisponible. Réessaie.");
+      await showManagement(access_token);
     });
   };
   const mutate = (button, body, message) => run(button, async () => {
     await call(body, adminToken);
     status.textContent = message;
-    try { await refresh(); } catch { status.textContent += " Actualisation de la liste indisponible."; }
+    await refreshAfterChange();
   });
   byId("grant").onsubmit = event => {
     event.preventDefault();
@@ -194,10 +324,15 @@ function admin() {
       mutate(event.currentTarget, {action:"revoke", id}, "Licence révoquée.");
     }
   };
+  byId("refreshRequests").onclick = event => run(event.currentTarget, refresh);
   byId("logout").onclick = () => { logout(); status.textContent = "Session fermée."; };
+  let previousToken;
+  try { previousToken = sessionStorage.getItem(sessionKey); } catch {}
+  if (previousToken) showManagement(previousToken).catch(() => {});
+  else if (linkedRequest) status.textContent = "Connecte-toi pour consulter cette demande.";
 }
 
-if (new URLSearchParams(location.search).get("admin") === "1") admin();
+if (params.get("admin") === "1") admin();
 else client();
 </script>
 </body>
